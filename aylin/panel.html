@@ -1,0 +1,116 @@
+<!doctype html><html lang="es"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Aylin · Estudio</title>
+<style>
+*{box-sizing:border-box}body{color-scheme:dark;margin:auto;max-width:1080px;padding:4vw 22px;background:radial-gradient(ellipse at top right,#2e2346,transparent 55%),#101119;color:#f7f3ff;font:16px/1.5 system-ui}
+h1{font:52px Georgia;margin:0}h2{font:26px Georgia;margin:0 0 15px}small,p,output{color:#c7bedc}small{letter-spacing:.12em}section{background:#1b1c29;border:1px solid #353448;border-radius:19px;padding:22px;margin:16px 0;overflow-wrap:anywhere}
+input,textarea,button{color:inherit;font:inherit;background:#10121d;padding:10px;border:1px solid #454359;border-radius:10px;max-width:100%;accent-color:#baa3fc}input:not([type=checkbox]),textarea{width:100%}button{cursor:pointer;padding:9px 15px;background:#343049;margin:4px 4px 4px 0}button:first-of-type{background:#d5c1ff;color:#211832}button:hover{border-color:white}
+label{display:block;margin:10px 0;text-transform:capitalize}input[type=checkbox]{float:right;width:20px;height:20px}output{float:right;font-variant-numeric:tabular-nums}progress{width:100%;accent-color:#94e3cb;height:10px}article{white-space:pre-wrap;padding:13px 0;border-top:1px solid #393748}.cols{display:grid;grid-template-columns:1.12fr 1fr;gap:18px}nav{position:sticky;top:0;background:#101119ee;padding:10px 0;z-index:1}summary{cursor:pointer;font-weight:600;padding:10px 0}#status{color:#91e2ce}#log{max-height:350px;overflow:auto}#idea{color:#e7cfff;font:24px/1.4 Georgia}#err{color:#ffbaa6}
+@media(max-width:700px){.cols{display:block}section{padding:15px}}
+</style>
+<small>ESTUDIO PERSONAL &nbsp; / &nbsp; LOCAL</small><h1>Aylin</h1>
+<p>Una personalidad que puedes ajustar y una historia que puedes revisar.</p>
+<section id="login"><label>Clave de la terminal<input type=password id="key"></label><button id="connect">Abrir estudio</button></section>
+<div id="err" role="alert"></div>
+<main hidden id="studio"><nav><button id="save">Guardar cambios</button><button id="refresh">Actualizar estado</button><span id="status" role="status"></span></nav>
+<div class="cols"><div>
+<section><h2>Personalidad</h2><p>Elige un punto de partida y ajusta cada rasgo.</p><div id="presets"></div><div id="controls"></div></section>
+<section><h2>Probar conversación</h2><div id="log"></div><textarea id="msg" placeholder="¿En qué estás pensando?"></textarea><button id="send">Conversar</button><button id="note">Guardar experiencia</button><button id="signal">Añadir observación</button></section>
+</div><div>
+<section><h2>Ahora mismo</h2><div id="bars"></div><p id="stats"></p><div id="idea"></div></section>
+<section><h2>Diario</h2><p>Las reflexiones y preguntas son interpretaciones generadas. Abre el original para contrastarlas.</p><input id="filter" placeholder="Buscar en la memoria"><div id="events"></div><button id="clear">Borrar toda la memoria</button></section>
+</div></div></main>
+<script>
+const $=id=>document.getElementById(id)
+function el(tag,parent,text=''){const n=document.createElement(tag);n.textContent=text;parent.append(n);return n}
+let data, history=[], key=''
+async function api(route,body){
+ const r=await fetch(route,{method:body?'POST':'GET',headers:{Authorization:'Bearer '+key,'Content-Type':'application/json'},body:JSON.stringify(body)})
+ const obj=await r.json()
+ if(!r.ok)throw Error(obj.error)
+ return obj
+}
+function act(fn){return async function(){
+ this.disabled=true;$('err').textContent=''
+ try{await fn()}catch(e){$('err').textContent=e.message;$('err').scrollIntoView()}finally{this.disabled=false}
+}}
+const labels={intensidad:'Curiosidad temática',desde:'Silencio desde (0–23)',hasta:'Hasta (0–23)',intervalo:'Pausa entre iniciativas (5–1440 min)',retención:'Recuerdos (20–3000)',percepción:'Aceptar observaciones',filosófica:'Humor existencial',autonomía:'Preguntas espontáneas aquí',vozInterior:'Estilo y valores',diario:'Crear reflexiones',hábitos:'Aprender horarios'}
+function draw(cfg){
+ const p=$('controls');p.replaceChildren()
+ function fields(title,obj,prefix=''){
+  const d=el('details',p);el('summary',d,title);d.open=title==='Identidad'||title==='Rasgos'
+  for(const [k,v] of Object.entries(obj)){
+   const l=el('label',d,labels[k]||k),i=el(k==='vozInterior'?'textarea':'input',l)
+   i.dataset.path=prefix+k
+   if(typeof v==='boolean'){i.type='checkbox';i.checked=v}
+   else if(typeof v==='number'){
+    i.type=['intervalo','retención','desde','hasta'].includes(k)?'number':'range';i.value=v
+    if(i.type==='range'){const out=el('output',l,v);l.insertBefore(out,i);i.oninput=()=>out.value=i.value}
+   }else i.value=v
+  }
+ }
+ const {nombre,vozInterior,modelo,rasgos,ánimo,...rest}=cfg
+ fields('Identidad',{nombre,vozInterior,modelo});fields('Rasgos',rasgos,'rasgos.');fields('Ánimo base',ánimo,'ánimo.');fields('Ritmo, memoria y privacidad',rest)
+}
+function diary(){
+ const p=$('events');p.replaceChildren()
+ const term=$('filter').value.toLowerCase()
+ const matches=data.events.filter(x=>(x.text+x.note+x.question).toLowerCase().includes(term))
+ el('p',p,matches.length+' registros · últimos 25 resultados')
+ for(const e of matches.slice(0,25)){
+  const a=el('article',p);el('small',a,new Date(e.t).toLocaleString()+' · '+e.kind)
+  el('div',a,e.note||e.text);if(e.question)el('p',a,e.question)
+  if(e.note){const d=el('details',a);el('summary',d,'Ver original');el('div',d,e.text)}
+  el('button',a,'Olvidar').onclick=act(()=>forget(e.id))
+ }
+}
+async function refresh(reset=false){
+ data=await api('/state')
+ if(reset)draw(data.config)
+ const root=$('bars');root.replaceChildren()
+ for(const [name,dict] of [['ÁNIMO',data.mood],['RASGOS APRENDIDOS',data.current]]){
+  el('small',root,name)
+  for(const [k,v] of Object.entries(dict)){
+   const row=el('div',root,k);el('output',row,v);const b=el('progress',row);b.max=100;b.value=v
+  }
+ }
+ $('stats').textContent='Intereses · '+(data.interests.join(', ')||'Sin datos')+' / Horas frecuentes · '+(data.habits.map(x=>x.h+' h ('+x.days+' días)').join(', ')||'Sin patrón todavía')
+ $('status').textContent=data.pending?'Analizando…':data.status||'Estado actualizado'
+ diary()
+ if(data.pending)setTimeout(()=>refresh().catch(()=>{}),2000)
+}
+async function forget(id){
+ if(!confirm('¿Eliminar y recalcular el estado?'))return
+ await api('/forget',{id});history=[];$('log').replaceChildren();$('idea').textContent='';await refresh()
+}
+$('clear').onclick=act(()=>forget('all'))
+$('filter').oninput=diary
+$('connect').onclick=act(async()=>{
+ key=$('key').value.trim();await refresh(true);$('key').value='';$('login').hidden=true;$('studio').hidden=false
+ for(const [name,patch] of Object.entries({Exploradora:{apertura:94,iniciativa:78},Serena:{sensibilidad:75,iniciativa:20},Irónica:{humor:95,escepticismo:82}})){
+  el('button',$('presets'),name).onclick=()=>{for(const [k,v] of Object.entries(patch)){const n=document.querySelector('[data-path="rasgos.'+k+'"]');n.value=v;n.oninput()}}
+ }
+ setInterval(async()=>{if(!document.hidden&&data.config.autonomía){try{const q=await api('/idea',{});if(q.question)$('idea').textContent=q.question}catch{}}},30000)
+})
+$('refresh').onclick=act(()=>refresh())
+$('save').onclick=act(async()=>{
+ const c=structuredClone(data.config)
+ for(const i of document.querySelectorAll('[data-path]')){
+  const [k,sub]=i.dataset.path.split('.')
+  const v=i.type==='checkbox'?i.checked:['range','number'].includes(i.type)?Number(i.value):i.value
+  if(sub)c[k][sub]=v;else c[k]=v
+ }
+ await api('/settings',c);$('idea').textContent='';await refresh(true)
+})
+$('send').onclick=act(async()=>{
+ const text=$('msg').value.trim();if(!text)return
+ const turn={role:'user',content:text}
+ const r=await api('/v1/chat/completions',{messages:[...history.slice(-10),turn],stream:false})
+ const reply=r.choices[0].message.content
+ history.push(turn,{role:'assistant',content:reply})
+ el('article',$('log'),'Tú · '+text+'\n'+data.config.nombre+' · '+reply)
+ $('msg').value='';await refresh()
+})
+for(const [id,kind] of [['note','recuerdo'],['signal','entorno']])$(id).onclick=act(async()=>{
+ await api('/event',{kind,text:$('msg').value});$('msg').value='';await refresh()
+})
+</script></html>
