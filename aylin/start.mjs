@@ -5,5 +5,9 @@ if (!existsSync('airi/node_modules')) {
   process.exit(1)
 }
 await import('./server.mjs')
-const child = spawn('pnpm dev:tamagotchi', {cwd:'airi',shell:true,stdio:'inherit'})
-child.on('exit',code=>process.exit(code??1))
+const child = spawn('pnpm dev:tamagotchi', {
+  cwd: 'airi',
+  shell: true,
+  stdio: 'inherit',
+})
+child.on('exit', (code) => process.exit(code ?? 1))
