@@ -1,0 +1,23 @@
+name: Import pinned AIRI
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/import-airi.yml']
+permissions:
+  contents: write
+jobs:
+  snapshot:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Copy tracked source without executing upstream code
+        shell: bash
+        run: |
+          set -euo pipefail
+          test ! -e airi
+          git fetch --depth=1 https://github.com/moeru-ai/airi.git a3f112a2990fb16828fb1c333023d026e995e61e
+          test "$(git rev-parse FETCH_HEAD)" = "a3f112a2990fb16828fb1c333023d026e995e61e"
+          git read-tree --prefix=airi/ -u FETCH_HEAD
+          test -f airi/LICENSE
+          git -c user.name='github-actions[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' commit -m 'Import AIRI a3f112a299 with MIT license'
+          git push origin HEAD:main
