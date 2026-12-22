@@ -1,6 +1,7 @@
+import { spawn } from 'node:child_process'
 import { randomBytes } from 'node:crypto'
 import { once } from 'node:events'
-import { mkdirSync } from 'node:fs'
+import { existsSync, mkdirSync } from 'node:fs'
 import { homedir } from 'node:os'
 import { join } from 'node:path'
 import { defineInvokeHandler } from '@moeru/eventa'
@@ -9,6 +10,32 @@ import { app, dialog, ipcMain, session } from 'electron'
 import { aylinForget, aylinRemember, aylinSettings, aylinState } from '../../shared/aylin'
 import { Mind } from './mind.mjs'
 import { lightweight, studio } from './proxy.mjs'
+
+// Start Ollama only if there is no local server. No shell, no visible console,
+// no model download; stop only the server instance that Aylin herself created.
+function ensureOllama() {
+  let quitting = false
+  let owned: ReturnType<typeof spawn> | undefined
+  app.once('before-quit', () => {
+    quitting = true
+    if (owned && !owned.killed) owned.kill()
+  })
+  void (async () => {
+    try {
+      const response = await fetch('http://127.0.0.1:11434/api/version', { signal: AbortSignal.timeout(900) })
+      if (response.ok) return
+    }
+    catch { /* not running yet */ }
+    if (quitting || process.platform !== 'win32') return
+    const installed = join(process.env.LOCALAPPDATA ?? '', 'Programs', 'Ollama', 'ollama.exe')
+    owned = spawn(existsSync(installed) ? installed : 'ollama.exe', ['serve'], {
+      shell: false, windowsHide: true, stdio: 'ignore',
+      env: { ...process.env, OLLAMA_HOST: '127.0.0.1:11434', OLLAMA_NO_CLOUD: '1' },
+    })
+    owned.once('error', () => { owned = undefined })
+    owned.once('exit', () => { owned = undefined })
+  })().catch(() => { /* the native connection settings report unavailable Ollama */ })
+}
 
 export async function startAylinLocal() {
   // This guard applies to the app's Chromium network requests; OS tools and Ollama have their own network policies.
@@ -46,6 +73,7 @@ export async function startAylinLocal() {
     app.quit()
     throw error
   }
+  ensureOllama()
   // A fresh in-process secret is never displayed or persisted. Only Electron requests get it.
   ses.webRequest.onBeforeSendHeaders({ urls: ['http://127.0.0.1:8765/*'] }, (details, callback) => {
     const headers = { ...details.requestHeaders }
