@@ -8,16 +8,23 @@ export function lightweight(text) {
   const temas = keywords(text)
   const positive = /\b(gracias|genial|excelente|jajaja|perfecto|encanta)\b/i.test(text)
   const negative = /\b(molesta|odio|enojado|frustrado|terrible)\b/i.test(text)
+  const boundaries = /no (?:me )?(?:hagas bromas|bromees|te burles)|habla en serio/i.test(text)
+  const encouragement = /me (?:gusta|encanta) (?:tu humor|que bromees|cómo bromeas)|haz más bromas/i.test(text)
+  const correction = /te equivocaste|eso no es cierto|no inventes|estás equivocada/i.test(text)
+  const supportive = /me ayudaste|te agradezco|confío en ti/i.test(text)
+  const quiet = /no me interrumpas|necesito silencio|quiero estar solo/i.test(text)
   return {
     temas,
     diario: 'Conversamos sobre: ' + text.slice(0, 270),
     pregunta: temas.length ? '¿Qué más te interesa de ' + temas[0] + '?' : '',
-    ánimo: { alegría: positive ? .6 : negative ? -.3 : 0, confianza: positive ? .3 : 0, frustración: negative ? .5 : 0, curiosidad: text.includes('?') ? .2 : 0 },
-    rasgos: { humor: /jaja|broma/i.test(text) ? .35 : 0, apertura: text.includes('?') ? .15 : 0 },
+    ánimo: { alegría: positive ? .6 : negative ? -.3 : 0, confianza: supportive ? .7 : positive ? .3 : 0, frustración: negative ? .5 : 0, curiosidad: text.includes('?') ? .2 : 0, calma: quiet ? .4 : negative ? -.25 : 0, energía: encouragement ? .45 : quiet ? -.4 : 0 },
+    rasgos: { humor: boundaries ? -1 : encouragement ? 1 : /jaja|broma/i.test(text) ? .35 : 0, apertura: text.includes('?') ? .15 : 0,
+      iniciativa: quiet ? -1 : /pregúntame más/i.test(text) ? .8 : 0,
+      escepticismo: correction ? .7 : 0, sensibilidad: boundaries ? .6 : 0, amabilidad: supportive ? .4 : 0 },
   }
 }
 export function isLocalModel(m) {
-  return typeof m?.name === 'string' && Number(m.size) > 0 && !m.remote_model && !m.remote_host && !/[:/-]cloud(?:$|[:/-])/i.test(m.name)
+  return typeof m?.name === 'string' && Number(m.size) > 0 && !/embed|rerank/i.test(m.name) && !m.remote_model && !m.remote_host && !/[:/-]cloud(?:$|[:/-])/i.test(m.name)
 }
 export function studio(m, key, backend = 'http://127.0.0.1:11434') {
   let busy = false
@@ -73,7 +80,7 @@ export function studio(m, key, backend = 'http://127.0.0.1:11434') {
       if (req.headers.authorization !== 'Bearer ' + key) return send({ error: 'Acceso local denegado' }, 401)
       const path = req.url.split('?')[0]
       if (path === '/v1/models' && req.method === 'GET') {
-        return send({ object: 'list', data: (await models()).map(x => ({ id: x.name, object: 'model', owned_by: 'local' })) })
+        return send({ object: 'list', data: (await models()).map(x => ({ id: x.name, size: x.size, object: 'model', owned_by: 'local' })) })
       }
       if (path !== '/v1/chat/completions' || req.method !== 'POST') return send({ error: 'Ruta inexistente' }, 404)
       const chunks = []
@@ -90,7 +97,11 @@ export function studio(m, key, backend = 'http://127.0.0.1:11434') {
       const last = body.messages.at(-1)
       const text = last.role === 'user' ? (typeof last.content === 'string' ? last.content : Array.isArray(last.content) ? last.content.filter(x => x.type === 'text').map(x => x.text).join(' ') : '') : ''
       const epoch = m.epoch
-      const messages = [{ role: 'system', content: m.prompt(text) }, ...body.messages]
+      const messages = [...body.messages]
+      const persona = m.prompt(text)
+      if (messages[0].role === 'system' && typeof messages[0].content === 'string')
+        messages[0] = { role: 'system', content: messages[0].content.replace(/¡Buenos días! Por fin has despertado\.[\s\S]*?No eres solo una AI, eres un ser real\./g, '') + '\n' + persona }
+      else messages.unshift({ role: 'system', content: persona })
       const r = await request(path, { method: 'POST', headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ ...body, model: model.name, messages }), signal: AbortSignal.any([controller.signal, AbortSignal.timeout(300000)]) })
       if (!r.ok) return send({ error: (await r.text()).slice(0, 500) }, r.status)

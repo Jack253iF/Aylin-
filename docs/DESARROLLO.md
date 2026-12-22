@@ -1,4 +1,4 @@
-# Desarrollo de Aylin — 0.3.0
+# Desarrollo de Aylin — 0.4.0
 
 ## Diseño
 
@@ -23,11 +23,11 @@ La interfaz nativa expone Mente de Aylin por IPC para cambiar configuración y m
 | Control | Memoria, diario, hábitos, percepción manual, iniciativa, emoción, rasgos, retención y nivel de análisis se editan sin tocar código. |
 | Conciencia | Simulación, no experiencia subjetiva demostrada. No debe manipular al usuario ni afirmar que sufre. |
 
-Los campos de configuración heredados se conservan a efectos de compatibilidad. El campo de modelo anterior no controla la inferencia. No existe un proceso de curiosidad en reposo. El reconocimiento de voz requiere recursos locales; algunos proveedores opcionales dependen de sus archivos de modelo o servicios instalados.
+Los campos de configuración heredados se conservan a efectos de compatibilidad. El selector de Mente de Aylin actualiza el modelo nativo y el del módulo Discord. No existe un proceso de curiosidad en reposo. El reconocimiento de voz requiere recursos locales; algunos proveedores opcionales dependen de sus archivos de modelo o servicios instalados.
 
 ## Red y despliegue
 
-El launcher de desarrollo de 0.2 (npm start y web de configuración) se retiró. Instalar-Aylin.ps1 compila un ejecutable gráfico y lo copia a la carpeta de programas del usuario. El instalador no descarga modelos de chat automáticamente. En Windows la aplicación intenta reutilizar Ollama si ya responde; si falta, inicia directamente ollama.exe serve sin shell, con windowsHide y nube desactivada, y detiene solo el hijo que inició al salir. Instala dependencias y recursos durante la primera compilación. La autenticación hospedada, compra, analítica y actualizaciones automáticas se deshabilitan en el escritorio; el renderer bloquea tráfico remoto HTTP/HTTPS/WS/WSS y el proceso main bloquea fetch remoto. La protección no cubre procesos externos ni todas las posibles bibliotecas de red de terceros. Ollama debe reiniciarse al cambiar disable_ollama_cloud. Las integraciones externas futuras necesitan un consentimiento explícito y política separada.
+El launcher de desarrollo de 0.2 (npm start y web de configuración) se retiró. Instalar-Aylin.ps1 compila un ejecutable gráfico y lo copia a la carpeta de programas del usuario. El instalador no descarga modelos de chat automáticamente. En Windows la aplicación intenta reutilizar Ollama si ya responde; si falta, inicia directamente ollama.exe serve sin shell, con windowsHide y nube desactivada, y detiene solo el hijo que inició al salir. Instala dependencias y recursos durante la primera compilación. La autenticación hospedada, compra, analítica y actualizaciones automáticas se deshabilitan en el escritorio; el renderer bloquea tráfico remoto HTTP/HTTPS/WS/WSS y el proceso main bloquea fetch remoto. La protección no cubre procesos externos ni todas las posibles bibliotecas de red de terceros. Ollama debe reiniciarse al cambiar disable_ollama_cloud. Discord funciona exclusivamente en el proceso opcional companion/bridge.mjs. Las demás integraciones externas futuras necesitan un consentimiento explícito y política separada.
 
 ## Verificación
 
@@ -39,3 +39,9 @@ El launcher de desarrollo de 0.2 (npm start y web de configuración) se retiró.
 ## Pendiente
 
 Medición y prueba de extremo a extremo en Windows, empaquetado firmado, auditoría de dependencias y tráfico saliente completo, voz española con TTS local preinstalado y perfil de recursos, memoria por personaje, pruebas de interacción de voz con interrupciones y, solo de forma opcional, conectores autorizados a terceros.
+
+## Pruebas de aceptación 0.4
+
+Comparar modelos locales en conversaciones nuevas. Revisar recuperación tras reiniciar y respuestas tras pedir silencio. Verificar ambos locutores con la prueba integrada. Revisar en un servidor de prueba que el bot no se una en modo manual, pregunte al dueño en modo preguntar y solo entre automáticamente en el canal autorizado con compañía. Comprobar cancelación, salida del propietario, rechazo de audio sin consentimiento y que el historial de escritorio no aparezca en respuestas públicas. Verificar interrupciones, tiempos y uso de RAM/VRAM bajo carga. La prueba de políticas con datos sintéticos no reemplaza esta validación.
+
+Dependencias externas instaladas por el script en el equipo del usuario: discord.js y @discordjs/voice, Piper 1.3, faster-whisper 1.2.1, voces rhasspy/piper-voices es_ES-sharvard-medium y Systran/faster-whisper-base. Revisar sus licencias antes de redistribuir binarios o modelos.

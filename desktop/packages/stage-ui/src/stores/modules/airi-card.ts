@@ -872,7 +872,7 @@ export const useAiriCardStore = defineStore('airi-card', () => {
   const builtInCard = computed(() => newAiriCard({
     name: import.meta.env.VITE_AYLIN_LOCAL === 'true' ? 'Aylin' : 'Iru',
     version: '1.0.0',
-    description: import.meta.env.VITE_AYLIN_LOCAL === 'true' ? t('base.prompt.prefix').replace(/Iru(?:, se pronuncia \/[^/]+\/)?/g, 'Aylin') : t('base.prompt.prefix'),
+    description: import.meta.env.VITE_AYLIN_LOCAL === 'true' ? 'Compañera digital. Conversa en español, con criterio propio. No inventes experiencias ni percepciones.' : t('base.prompt.prefix'),
     extensions: {
       airi: {
         // Every device ships the preset model, so this reference is part of the

@@ -1,6 +1,12 @@
 import { defineInvokeEventa } from '@moeru/eventa'
 
 export interface AylinConfig {
+  franqueza: number
+  ocurrencias: number
+  velocidad: number
+  locutor: number
+  leerVoz: boolean
+  brevedad: number
   nombre: string
   vozInterior: string
   modelo: string
@@ -35,3 +41,17 @@ export const aylinSettings = defineInvokeEventa<AylinState, Partial<AylinConfig>
 export const aylinForget = defineInvokeEventa<AylinState, number | 'all'>('eventa:invoke:aylin:forget')
 
 export const aylinRemember = defineInvokeEventa<AylinState, { kind: 'recuerdo' | 'entorno', text: string }>('eventa:invoke:aylin:remember')
+export interface SocialState {
+  status: string
+  joined: boolean
+  bot: string
+  selected: string
+  channels: { id: string, name: string }[]
+}
+export const social = defineInvokeEventa<SocialState, {
+  op: 'login' | 'invite' | 'setup' | 'watch' | 'join' | 'leave' | 'off' | 'state' | 'test' | 'read'
+  token?: string
+  channel?: string
+  mode?: 'ask' | 'auto' | 'manual'
+  text?: string
+}>('eventa:invoke:aylin:social')

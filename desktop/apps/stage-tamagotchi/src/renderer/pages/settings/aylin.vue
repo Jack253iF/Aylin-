@@ -1,5 +1,9 @@
 <script setup lang="ts">
-import type { AylinState } from '../../../shared/aylin'
+import { useConsciousnessStore } from '@proj-airi/stage-ui/stores/modules/consciousness'
+import { useProviderConfigStore } from '@proj-airi/stage-ui/stores/providers/config'
+import { useProviderStore } from '@proj-airi/stage-ui/stores/providers/provider'
+import { social } from '../../../shared/aylin'
+import type { AylinState, SocialState } from '../../../shared/aylin'
 import { useElectronEventaInvoke } from '@proj-airi/electron-vueuse'
 import { Button } from '@proj-airi/ui'
 import { onMounted, ref } from 'vue'
@@ -25,6 +29,9 @@ const switches = [
   ['análisisDetallado', 'Análisis profundo (más uso de GPU/RAM)'],
 ] as const
 const sliders = [
+  ['franqueza', 'Franqueza y criterio propio'],
+  ['ocurrencias', 'Ocurrencias absurdas'],
+  ['brevedad', 'Respuestas breves'],
   ['evolución', 'Evolución de personalidad'],
   ['reactividad', 'Reactividad emocional'],
   ['intensidad', 'Intensidad de curiosidad'],
@@ -52,7 +59,62 @@ async function addNote() {
   try { state.value = await remember({ kind: kind.value, text: note.value }); note.value = ''; status.value = 'Recuerdo añadido.' }
   catch (e) { status.value = String(e) }
 }
-onMounted(refresh)
+const invoke = useElectronEventaInvoke(social)
+const brain = useConsciousnessStore()
+const providers = useProviderStore()
+const configs = useProviderConfigStore()
+const botToken = ref('')
+const channel = ref('')
+const mode = ref<'ask' | 'auto' | 'manual'>('ask')
+const discord = ref<SocialState>()
+const models = ref<{name: string, size: number}[]>([])
+const model = ref('')
+const alert = ref('')
+const waiting = ref(false)
+async function scan() {
+  try {
+    const response = await fetch('http://127.0.0.1:8765/v1/models', { cache: 'no-store' })
+    if (!response.ok) throw new Error()
+    const data = await response.json()
+    models.value = data.data.map((x: {id: string, size: number}) => ({ name: x.id, size: x.size }))
+    model.value = brain.activeModel || state.value?.config.modelo || ''
+    if (!models.value.some(m => m.name === model.value)) model.value = models.value[0]?.name || ''
+    alert.value = models.value.length ? '' : 'Ollama no tiene modelos de chat locales disponibles.'
+  }
+  catch { alert.value = 'No pude leer Ollama. Abre Ollama y pulsa Detectar de nuevo.' }
+}
+async function choose() {
+  if (!model.value) return
+  try {
+    await providers.initializeProvider('ollama')
+    await configs.patchProviderConfig('ollama', { baseUrl: 'http://127.0.0.1:8765/v1/' })
+    await providers.forceProviderConfigured('ollama')
+    brain.activeProvider = 'ollama'
+    brain.activeModel = model.value
+    await configs.setProviderModel('ollama', model.value)
+    await write({ modelo: model.value })
+    if (state.value) state.value.config.modelo = model.value
+    alert.value = 'Modelo seleccionado para el chat y Discord. Si Discord está activo, vuelve a conectar el canal.'
+  }
+  catch (e) { alert.value = String(e) }
+}
+async function action(op: Parameters<typeof invoke>[0] extends infer T ? T extends { op: infer O } ? O : never : never) {
+  waiting.value = true
+  try {
+    discord.value = await invoke({ op, channel: channel.value, mode: mode.value, token: op === 'login' ? botToken.value.trim() : undefined })
+    channel.value = discord.value.selected || channel.value || discord.value.channels[0]?.id || ''
+    alert.value = op === 'test' ? 'Prueba terminada.' : discord.value.status
+  }
+  catch (e) { alert.value = String(e) }
+  finally { if (op === 'login') botToken.value = ''; waiting.value = false }
+}
+function preset(playful: boolean) {
+  const c = state.value?.config
+  if (!c) return
+  Object.assign(c, playful ? { franqueza: 84, ocurrencias: 78, espontaneidad: 74, brevedad: 74, filosófica: true, autonomía: true } : { franqueza: 62, ocurrencias: 12, espontaneidad: 24, brevedad: 65, autonomía: false })
+  Object.assign(c.rasgos, playful ? { humor: 85, iniciativa: 74, escepticismo: 65 } : { humor: 38, iniciativa: 36, escepticismo: 55 })
+}
+onMounted(async () => { await refresh(); await action('state'); await scan() })
 </script>
 
 <template>
@@ -61,6 +123,66 @@ onMounted(refresh)
       Aylin utiliza el modelo que elijas en los ajustes normales de Ollama. Los recuerdos y estados se guardan únicamente en tu computadora. El modo ligero no ejecuta una segunda inferencia.
     </p>
     <div v-if="state" class="flex flex-col gap-5">
+      <section class="flex flex-col gap-3 rounded-xl bg-neutral-500/5 p-4">
+        <h3 class="font-semibold">Modelo instalado en esta PC</h3>
+        <select v-model="model" class="rounded-lg bg-neutral-500/10 p-3">
+          <option v-for="item in models" :key="item.name" :value="item.name">{{ item.name }} · {{ (item.size / 1e9).toFixed(1) }} GB en disco</option>
+        </select>
+        <div class="flex flex-wrap gap-2">
+          <Button label="Detectar de nuevo" @click="scan" />
+          <Button label="Usar este modelo" :disabled="!model" @click="choose" />
+        </div>
+        <p class="text-sm">Activo en el chat · {{ brain.activeModel || 'Sin elegir' }}</p>
+      </section>
+      <p v-if="alert" role="status" class="text-sm">{{ alert }}</p>
+      <details class="rounded-xl bg-neutral-500/5 p-4">
+        <summary class="cursor-pointer font-semibold">Voz local · Piper</summary>
+        <div class="mt-3 flex flex-col gap-3">
+          <label><input v-model="state.config.leerVoz" type="checkbox"> Leer respuestas en voz alta</label>
+          <p class="text-sm">Desactiva la voz anterior para evitar que hablen dos voces. Guarda antes de probar.</p>
+          <select v-model.number="state.config.locutor" class="rounded-lg bg-neutral-500/10 p-2">
+            <option :value="0">Sharvard · Voz 1</option><option :value="1">Sharvard · Voz 2</option>
+          </select>
+          <label>Velocidad · {{ state.config.velocidad }} %
+            <input v-model.number="state.config.velocidad" class="w-full" type="range" min="75" max="135">
+          </label>
+          <Button label="Guardar voz y escuchar" :disabled="waiting" @click="save().then(() => action('test'))" />
+        </div>
+      </details>
+      <details class="rounded-xl bg-neutral-500/5 p-4">
+        <summary class="cursor-pointer font-semibold">Discord · {{ discord?.status || 'Sin conexión' }}</summary>
+        <div class="mt-3 flex flex-col gap-3">
+          <p>Usa un bot propio. El audio de la llamada pasa por Discord. Tus recuerdos privados quedan fuera de la conversación.</p>
+          <Button label="1 · Abrir portal de Discord" @click="action('setup')" />
+          <p class="text-sm">Crea una aplicación llamada Aylin. En Bot, genera un token. Pégalo aquí solo para esta sesión. Nunca uses tu contraseña.</p>
+          <input v-model="botToken" type="password" autocomplete="off" placeholder="Token del bot" class="rounded-lg bg-neutral-500/10 p-2">
+          <Button label="2 · Conectar bot" :disabled="waiting || !botToken" @click="action('login')" />
+          <template v-if="discord?.bot">
+            <Button label="3 · Invitar al servidor" @click="action('invite')" />
+            <Button label="Actualizar canales y estado" @click="action('state')" />
+            <label>¿A qué canal me sumo?</label>
+            <select v-model="channel" class="rounded-lg bg-neutral-500/10 p-2">
+              <option v-for="ch in discord.channels" :key="ch.id" :value="ch.id">{{ ch.name }}</option>
+            </select>
+            <select v-model="mode" class="rounded-lg bg-neutral-500/10 p-2">
+              <option value="ask">Pregúntame cuando esté con amigos</option>
+              <option value="auto">Puedes entrar sola si estoy con amigos en este canal</option>
+              <option value="manual">Solo cuando pulse Entrar</option>
+            </select>
+            <Button v-if="mode !== 'manual'" :disabled="waiting || !channel" label="Activar para esta sesión" @click="action('watch')" />
+            <Button :disabled="waiting || !channel" label="Entrar ahora" @click="action('join')" />
+            <p class="text-sm">En el chat de voz, cada participante puede mencionar al bot con «@Aylin escuchar», decir «Aylin» al preguntar y usar «@Aylin parar» para retirarse.</p>
+            <Button label="Salir y cancelar entradas" @click="action('leave')" />
+            <Button label="Desconectar bot" @click="action('off')" />
+          </template>
+        </div>
+      </details>
+      <div class="flex flex-wrap gap-2">
+        <Button label="Traviesa y directa" @click="preset(true)" />
+        <Button label="Tranquila y reflexiva" @click="preset(false)" />
+        <Button label="Guardar cambios" @click="save" />
+      </div>
+      <p v-if="status" class="text-sm">{{ status }}</p>
       <label class="flex flex-col gap-2">Nombre
         <input v-model="state.config.nombre" class="rounded-lg bg-neutral-500/10 p-2" maxlength="80">
       </label>

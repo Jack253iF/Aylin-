@@ -49,6 +49,25 @@ $install = Join-Path $env:LOCALAPPDATA 'Programs\Aylin'
 New-Item -ItemType Directory -Force -Path $install | Out-Null
 Copy-Item -Path (Join-Path $built '*') -Destination $install -Recurse -Force
 $exe = Join-Path $install 'Aylin.exe'
+$moduleDir = Join-Path $install 'companion'
+New-Item -ItemType Directory -Force -Path $moduleDir | Out-Null
+foreach ($file in @('bridge.mjs','policy.mjs','package.json','package-lock.json','voice.py','install.py')) {
+  Copy-Item -LiteralPath (Join-Path $root "companion\$file") -Destination $moduleDir -Force
+}
+Push-Location $moduleDir
+try {
+  & npm.cmd ci --ignore-scripts --no-audit --no-fund
+  if ($LASTEXITCODE -ne 0) { throw 'No se instalaron los componentes de Discord.' }
+  if (-not (Test-Path '.\env\Scripts\python.exe')) {
+    if (Get-Command py.exe -ErrorAction SilentlyContinue) { & py.exe -3.11 -m venv env }
+    if (-not (Test-Path '.\env\Scripts\python.exe') -and (Get-Command python.exe -ErrorAction SilentlyContinue)) { & python.exe -m venv env }
+    if (-not (Test-Path '.\env\Scripts\python.exe')) { throw 'Instala Python 3.11 x64 y vuelve a ejecutar el instalador.' }
+  }
+  & .\env\Scripts\python.exe -m pip install 'piper-tts==1.3.0' 'faster-whisper==1.2.1' 'huggingface-hub>=0.27,<1'
+  if ($LASTEXITCODE -ne 0) { throw 'Error al instalar voz local. Usa Python 3.11 x64.' }
+  & .\env\Scripts\python.exe install.py
+  if ($LASTEXITCODE -ne 0) { throw 'No se pudieron descargar las voces y el reconocimiento local.' }
+} finally { Pop-Location }
 $wsh = New-Object -ComObject WScript.Shell
 foreach ($link in @((Join-Path ([Environment]::GetFolderPath('Desktop')) 'Aylin.lnk'), (Join-Path ([Environment]::GetFolderPath('Programs')) 'Aylin.lnk'))) {
   $shortcut = $wsh.CreateShortcut($link)

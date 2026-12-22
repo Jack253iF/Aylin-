@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { social } from '../shared/aylin'
 import type { ArtistrySyncPayload } from '@proj-airi/stage-shared'
 
 import { defineInvokeHandler } from '@moeru/eventa'
@@ -122,6 +123,7 @@ const setLocale = useElectronEventaInvoke(i18nSetLocale)
 const windowContext = resolveRendererWindowContext()
 const initialRoutePath = resolveInitialRendererRoutePath(route.path)
 const chatStore = useChatStore()
+const speakLocal = useElectronEventaInvoke(social)
 const builtinToolsStore = useTamagotchiBuiltinToolsStore()
 const homeAssistantStore = useTamagotchiHomeAssistantStore()
 const mcpToolsStore = useTamagotchiMcpToolsStore()
@@ -427,6 +429,11 @@ onMounted(async () => {
   await restoreLocale()
 
   await chatStore.initialize(syncedPinia)
+  if (windowContext.leadership === "leader-only") {
+    chatStore.onAssistantMessage(async (_message, text) => {
+      if (text?.trim()) void speakLocal({ op: "read", text }).catch(() => {})
+    })
+  }
 
   await fullStageRuntime?.initialize()
   await chatWindowDisplayModels?.loadDisplayModelsFromIndexedDB()

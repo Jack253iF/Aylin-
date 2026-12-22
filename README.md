@@ -1,14 +1,31 @@
 # Aylin — escritorio local
 
-**Versión 0.3.0 · Windows 10/11 x64 · Español por defecto**
+**Versión 0.4.0 · Windows 10/11 x64 · Español por defecto**
 
 Aylin es una compañera digital personal basada en el escritorio de código abierto de AIRI, conservando su avatar, chat, voz, selector de modelo y ajustes. Esta edición no requiere una cuenta de AIRI, créditos Flux ni suscripción. La generación de texto se realiza mediante Ollama instalado en la misma computadora.
+
+## Cambios de la versión 0.4
+
+Abre **Ajustes → Mente de Aylin**. Detectar de nuevo consulta los modelos de Ollama en tu PC y muestra su tamaño en disco. Elige uno y pulsa **Usar este modelo** para aplicarlo también a Discord. Se filtran modelos remotos y nombres habituales de embeddings o reranking. El filtro no garantiza que cada modelo admita conversación. Si pruebas varios, usa un chat nuevo con las mismas preguntas. Los personajes personalizados pueden conservar instrucciones antiguas.
+
+Elige **Traviesa y directa** o **Tranquila y reflexiva**, ajusta los controles de franqueza, ocurrencias y brevedad y guarda. La memoria reciente se usa para retomar conversaciones. Pedir seriedad o silencio reduce la iniciativa y el humor. Los cambios se simulan con reglas y contexto. La evolución depende del modelo y de los ajustes.
+
+**Voz local** incluye dos voces de Piper Sharvard y velocidad ajustable. Guarda y escucha ambas. Activa Leer respuestas para usarla después de cada respuesta completa y desactiva la voz nativa anterior si se superponen. Esta salida de escritorio usa el dispositivo predeterminado de Windows sin sincronización labial propia. Se ejecuta en CPU y mantiene el modelo cargado tras el primer uso. La instalación descarga los modelos de voz y reconocimiento. El módulo usa Node y Python en segundo plano sin consolas visibles.
+
+### Discord opcional
+
+1. En Mente de Aylin abre Discord. Pulsa Abrir portal y crea una aplicación llamada Aylin en tu cuenta de Discord. En Bot genera el token del bot y pégalo en Aylin. No uses tu contraseña ni compartas el token. Aylin no lo guarda en configuración. Se vuelve a introducir al iniciar otra sesión.
+2. Pulsa Conectar bot y luego Invitar al servidor. Autoriza la invitación en Discord o pide al administrador del servidor que lo haga. Vuelve y pulsa Actualizar canales y estado. Necesita permisos para ver, conectar, hablar y enviar mensajes en el canal. No necesita administrador.
+3. Elige un canal de voz de servidor. **Entrar ahora** es una entrada manual. **Activar para esta sesión** habilita preguntar o entrar automáticamente en el canal elegido si el propietario de la aplicación y al menos otra persona están allí. Usa una aplicación de tu propiedad. El modo automático no se conserva tras cerrar. Si sales, Aylin sale también. Si vuelves puede entrar de nuevo. Pulsa Salir y cancelar entradas para detenerlo.
+4. Menciona al bot en el chat del canal de voz para que responda por texto y voz. Para hablar, cada participante debe mencionar al bot y escribir escuchar. Tras recibir confirmación, debe decir Aylin antes de su pregunta. Se transcribe localmente el audio de quienes aceptaron para reconocer el nombre, incluso cuando no se pronuncia. Se procesa un turno a la vez, hasta unos 15 segundos. Para retirar permiso menciona al bot y escribe parar. Al salir de la llamada se vacía la memoria temporal de la sesión del bot. Los mensajes enviados a Discord pueden permanecer allí.
+
+El bot no usa tu cuenta personal ni controla el ratón. No entra en llamadas privadas de mensajes directos. El modelo y la transcripción se ejecutan en tu PC. Discord transporta mensajes y audio por Internet. La conversación pública no recibe los recuerdos de escritorio, el diario ni el texto privado del estilo. El modo de voz de Discord es experimental y requiere verificación con tu servidor y equipo.
 
 ## Instalar o actualizar
 
 **Si ya instalaste la edición anterior:** cierra AIRI/Aylin y sus antiguas ventanas de PowerShell o CMD (incluido el servidor de memoria del puerto 8765). Descarga o actualiza este repositorio. No borres la carpeta `%USERPROFILE%\.aylin`: contiene la memoria de la edición anterior.
 
-1. Ten instalado [Node.js 24 LTS](https://nodejs.org/), pnpm 11.24.0 y [Ollama](https://ollama.com/download/windows). Si falta pnpm, ejecuta una vez `npm install -g pnpm@11.24.0`.
+1. Ten instalado [Python 3.11 x64](https://www.python.org/downloads/windows/) con el lanzador py, [Node.js 24 LTS](https://nodejs.org/), pnpm 11.24.0 y [Ollama](https://ollama.com/download/windows). Si falta pnpm, ejecuta una vez `npm install -g pnpm@11.24.0`.
 2. Instala un modelo de Ollama si no tienes ninguno. Para una RTX 3060 de 12 GB y 16 GB de RAM, empieza con un modelo de 4B–8B cuantizado a 4 bits; el tamaño y uso de VRAM varían por arquitectura/contexto. Ejemplo: `ollama pull qwen3:4b`. No necesitas descargar otro si ya tienes uno local compatible.
 3. Abre PowerShell en la raíz del repositorio y ejecuta **una sola vez**:
 
@@ -40,7 +57,7 @@ No uses `npm start`, `pnpm dev` ni el antiguo panel. La aplicación empaquetada 
 | Puertos internos | El puente de memoria es parte del proceso principal, escucha solo en la propia PC (8765) y usa una clave efímera interna. El canal nativo también se limita a loopback. No se abre una web de configuración. |
 | Red | Se bloquean solicitudes HTTP/HTTPS/WS/WSS externas del renderer y HTTP/HTTPS mediante fetch del proceso principal; se desactivan reportes, analítica hospedada, políticas remotas y actualizaciones automáticas. No es un cortafuegos de Windows. |
 | Ollama | El instalador establece `disable_ollama_cloud: true` en `%USERPROFILE%\.ollama\server.json`, respetando otras propiedades; reinicia Ollama para aplicar. |
-| Integraciones | Discord, APIs externas, marketplace, descargas externas en tiempo de ejecución y sincronización cloud no forman parte del modo local. Herramientas MCP externas iniciadas voluntariamente son procesos independientes: no las habilites si quieres aislamiento. |
+| Integraciones | Discord es opcional y se activa por sesión. Las demás APIs externas, marketplace, descargas externas en tiempo de ejecución y sincronización cloud no forman parte del modo local. Herramientas MCP externas iniciadas voluntariamente son procesos independientes: no las habilites si quieres aislamiento. |
 
 El modo local no requiere Internet **para chat con un modelo ya descargado y los recursos instalados**. El instalador sí. No se promete aislamiento de todo el sistema operativo. Si se desea esa garantía, configura un cortafuegos saliente para los ejecutables después de comprobar que se permite el tráfico loopback.
 
@@ -59,7 +76,7 @@ El modo local no requiere Internet **para chat con un modelo ya descargado y los
 - **Faltan voces**: usa un proveedor local y archivos de modelo ya disponibles. Los modelos de voz que precisan una descarga externa no pueden descargarse mientras Aylin está en modo local.
 - **Datos anteriores**: la memoria SQLite se conserva. El escritorio Aylin tiene una identidad propia de aplicación y sus ajustes nativos pueden empezar de cero. La carpeta de datos anterior no se borra. Exporta/importa personajes desde la interfaz nativa si lo necesitas.
 - Eliminar recuerdos de Mente de Aylin no elimina el historial de chats nativo. Administra ese historial aparte desde Datos.
-- En modo local no se inicia sesión por Discord ni se usan llamadas de Discord. Esa integración debe ser futura/optativa, porque Discord no funciona desconectado.
+- La conexión opcional de Discord se ejecuta en un módulo aparte que requiere Internet. Sin conectar el bot puedes usar el chat y Piper sin Internet tras instalar los recursos.
 
 ## Organización
 

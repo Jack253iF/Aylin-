@@ -1,3 +1,4 @@
+import { setupSocial } from './social'
 import { spawn } from 'node:child_process'
 import { randomBytes } from 'node:crypto'
 import { once } from 'node:events'
@@ -61,6 +62,7 @@ export async function startAylinLocal() {
   const dir = join(homedir(), '.aylin')
   mkdirSync(dir, { recursive: true, mode: 0o700 })
   const mind = new Mind(join(dir, 'memoria.sqlite'))
+  setupSocial(mind)
   const secret = randomBytes(32).toString('hex')
   const server = studio(mind, secret)
   server.listen(8765, '127.0.0.1')
