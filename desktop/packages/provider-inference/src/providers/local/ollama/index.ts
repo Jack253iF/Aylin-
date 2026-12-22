@@ -188,8 +188,9 @@ export const providerOllama = defineProvider<OllamaConfig, 'ollama'>({
         mode: 'interval',
         intervalMs: localOnly ? 60_000 : 15_000,
       },
-      connectivityFailureReason: ({ errorMessage }) =>
-        `Failed to reach Ollama server, error: ${errorMessage} occurred.\n\nIf you are using Ollama locally, this is likely the CORS (Cross-Origin Resource Sharing) security issue, where you will need to set OLLAMA_ORIGINS=* or OLLAMA_ORIGINS=https://airi.moeru.ai,http://localhost environment variable before launching Ollama server to make this work.`,
+      connectivityFailureReason: ({ errorMessage }) => localOnly
+        ? `No se pudo conectar a Ollama local: ${errorMessage}. Espera unos segundos a que Ollama arranque o ábrelo desde Inicio; comprueba que tienes un modelo descargado.`
+        : `Failed to reach Ollama server, error: ${errorMessage} occurred.\n\nIf you are using Ollama locally, this is likely the CORS (Cross-Origin Resource Sharing) security issue, where you will need to set OLLAMA_ORIGINS=* or OLLAMA_ORIGINS=https://airi.moeru.ai,http://localhost environment variable before launching Ollama server to make this work.`,
     })!.validateProvider,
   },
   business: ({ t }) => ({
@@ -197,7 +198,7 @@ export const providerOllama = defineProvider<OllamaConfig, 'ollama'>({
       validators: {
         openaiCompatibleCheckConnectivity: {
           label: t('settings.pages.providers.catalog.edit.providers.provider.ollama.troubleshooting.validators.openai-compatible-check-connectivity.label'),
-          content: t('settings.pages.providers.catalog.edit.providers.provider.ollama.troubleshooting.validators.openai-compatible-check-connectivity.content'),
+          content: localOnly ? 'Verifica que Ollama esté instalado y ejecutándose, con un modelo descargado. El puente local de Aylin está configurado automáticamente.' : t('settings.pages.providers.catalog.edit.providers.provider.ollama.troubleshooting.validators.openai-compatible-check-connectivity.content'),
         },
       },
     },
