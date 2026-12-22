@@ -310,8 +310,7 @@ initializeForm()
 
         <!-- Chat Ping Check Option -->
         <FieldCheckbox
-              v-if="!localOnly"
-          v-if="showChatCheckOption"
+          v-if="!localOnly && showChatCheckOption"
           v-model="enableChatCheck"
           :label="t('settings.dialogs.onboarding.enableChatCheck')"
           placement="left"
