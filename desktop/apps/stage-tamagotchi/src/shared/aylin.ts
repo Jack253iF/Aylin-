@@ -1,6 +1,9 @@
 import { defineInvokeEventa } from '@moeru/eventa'
 
 export interface AylinConfig {
+  iniciativaLibre: boolean
+  visionInicio: boolean
+  vozNatural: boolean
   franqueza: number
   ocurrencias: number
   velocidad: number
@@ -29,12 +32,14 @@ export interface AylinConfig {
   retención: number
 }
 export interface AylinState {
+  episodes: { start: number, count: number, summary: string, topics: string[], tone: string }[]
+  reflections: { source: number, created: number, thought: string }[]
   config: AylinConfig
   current: Record<string, number>
   mood: Record<string, number>
   interests: string[]
   habits: { h: number, days: number }[]
-  events: { id: number, t: number, text: string, note: string, question: string }[]
+  events: { id: number, kind: string, t: number, text: string, tone?: string, reply?: string, note: string, question: string }[]
 }
 export const aylinState = defineInvokeEventa<AylinState>('eventa:invoke:aylin:state')
 export const aylinSettings = defineInvokeEventa<AylinState, Partial<AylinConfig>>('eventa:invoke:aylin:settings')
@@ -55,3 +60,4 @@ export const social = defineInvokeEventa<SocialState, {
   mode?: 'ask' | 'auto' | 'manual'
   text?: string
 }>('eventa:invoke:aylin:social')
+export const presence = defineInvokeEventa<string, { op: 'look' | 'pause' | 'reflect' | 'point' | 'status', goal?: string }>('eventa:invoke:aylin:presence')

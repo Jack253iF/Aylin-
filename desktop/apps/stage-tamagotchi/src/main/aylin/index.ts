@@ -1,3 +1,4 @@
+import { setupPresence } from './presence'
 import { setupSocial } from './social'
 import { spawn } from 'node:child_process'
 import { randomBytes } from 'node:crypto'
@@ -62,7 +63,8 @@ export async function startAylinLocal() {
   const dir = join(homedir(), '.aylin')
   mkdirSync(dir, { recursive: true, mode: 0o700 })
   const mind = new Mind(join(dir, 'memoria.sqlite'))
-  setupSocial(mind)
+  const social = setupSocial(mind)
+  const cancelPresence = setupPresence(mind, social.say, social.connected)
   const secret = randomBytes(32).toString('hex')
   const server = studio(mind, secret)
   server.listen(8765, '127.0.0.1')
@@ -86,10 +88,10 @@ export async function startAylinLocal() {
     callback({ requestHeaders: headers })
   })
   const context = createContext(ipcMain).context
-  const snapshot = () => ({ config: mind.c, ...mind.state() })
+  const snapshot = () => ({ config: mind.c, ...mind.state(), reflections: mind.reflections() })
   defineInvokeHandler(context, aylinState, snapshot)
-  defineInvokeHandler(context, aylinSettings, (p) => { mind.settings(p); return snapshot() })
-  defineInvokeHandler(context, aylinForget, (id) => { mind.forget(id); return snapshot() })
+  defineInvokeHandler(context, aylinSettings, (p) => { cancelPresence(); if (p.modelo) mind.lastModel = undefined; mind.settings(p); return snapshot() })
+  defineInvokeHandler(context, aylinForget, (id) => { cancelPresence(); mind.forget(id); return snapshot() })
   defineInvokeHandler(context, aylinRemember, ({ kind, text }) => {
     if (!mind.c.memoria || !['recuerdo', 'entorno'].includes(kind) || (kind === 'entorno' && !mind.c.percepción) || typeof text !== 'string' || !text.trim())
       throw new Error('Comprueba los ajustes de privacidad y el texto.')

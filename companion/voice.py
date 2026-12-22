@@ -5,10 +5,10 @@ os.environ.update(HF_HUB_OFFLINE='1', OMP_NUM_THREADS='2', OPENBLAS_NUM_THREADS=
 import numpy as np
 from piper import PiperVoice, SynthesisConfig
 root = Path(__file__).resolve().parent
-voice = recognizer = None
+voice = recognizer = natural = None
 
 def process(q):
-    global voice, recognizer
+    global voice, recognizer, natural
     if q['op'] == 'hear':
         if recognizer is None:
             from faster_whisper import WhisperModel
@@ -16,12 +16,22 @@ def process(q):
         pcm = np.frombuffer(base64.b64decode(q['audio']), dtype='<i2').astype(np.float32)/32768
         segments, _ = recognizer.transcribe(pcm, language='es', beam_size=1, condition_on_previous_text=False)
         return ' '.join(s.text.strip() for s in segments if s.no_speech_prob < .65)
-    if voice is None:
-        voice = PiperVoice.load(str(root/'es_ES-sharvard-medium.onnx'))
-    cfg = SynthesisConfig(length_scale=100/max(75,min(135,q['speed'])),speaker_id=int(q['speaker']))
     buf = io.BytesIO()
-    with wave.open(buf, 'wb') as wav:
-        voice.synthesize_wav(q['text'], wav, syn_config=cfg)
+    speed=max(75,min(135,q['speed']))/100
+    if q.get('natural'):
+        if natural is None:
+            from kokoro_onnx import Kokoro
+            natural=Kokoro(str(root/'kokoro-v1.0.onnx'),str(root/'voices-v1.0.bin'))
+        samples, rate=natural.create(q['text'],voice='ef_dora',speed=speed,lang='es')
+        with wave.open(buf,'wb') as wav:
+            wav.setparams((1,2,rate,0,'NONE','NONE'))
+            wav.writeframes((np.clip(samples,-1,1)*32767).astype('<i2').tobytes())
+    else:
+        if voice is None:
+            voice = PiperVoice.load(str(root/'es_ES-sharvard-medium.onnx'))
+        cfg = SynthesisConfig(length_scale=1/speed,speaker_id=int(q['speaker']))
+        with wave.open(buf, 'wb') as wav:
+            voice.synthesize_wav(q['text'], wav, syn_config=cfg)
     if q['op'] == 'say':
         import winsound
         winsound.PlaySound(buf.getvalue(), winsound.SND_MEMORY)

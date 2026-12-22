@@ -430,8 +430,27 @@ onMounted(async () => {
 
   await chatStore.initialize(syncedPinia)
   if (windowContext.leadership === "leader-only") {
-    chatStore.onAssistantMessage(async (_message, text) => {
-      if (text?.trim()) void speakLocal({ op: "read", text }).catch(() => {})
+    const phrases = new WeakMap<object, { buffer: string, spoken: number }>()
+    let playback = Promise.resolve()
+    function enqueue(text: string) {
+      if (!text.trim()) return
+      playback = playback.then(async () => { await speakLocal({ op: 'read', text }) }).catch(() => {})
+    }
+    chatStore.onTokenLiteral(async (piece, context) => {
+      const turn = phrases.get(context) ?? { buffer: '', spoken: 0 }
+      phrases.set(context, turn)
+      turn.buffer += piece
+      const sentence = turn.buffer.match(/^[\s\S]{8,}?[.!?…](?=\s|$)/u)
+      if (sentence && !turn.buffer.includes('<think>') && !turn.buffer.includes('```')) {
+        enqueue(sentence[0])
+        turn.spoken += sentence[0].length
+        turn.buffer = turn.buffer.slice(sentence[0].length)
+      }
+    })
+    chatStore.onAssistantMessage(async (_message, text, context) => {
+      const turn = phrases.get(context)
+      enqueue(turn?.spoken ? turn.buffer : text || '')
+      phrases.delete(context)
     })
   }
 

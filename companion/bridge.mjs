@@ -19,7 +19,7 @@ function audio(op,data) {
   return new Promise((resolve,reject)=>{
     const timer=setTimeout(()=>{pending.delete(id);reject(Error('La voz tardó demasiado.'));worker?.kill()},60000)
     pending.set(id,{resolve:v=>{clearTimeout(timer);resolve(v)},reject:e=>{clearTimeout(timer);reject(e)}})
-    worker.stdin.write(JSON.stringify({id,op,speed:settings.velocidad,speaker:settings.locutor,...data})+'\n')
+    worker.stdin.write(JSON.stringify({id,op,natural:settings.natural,speed:settings.velocidad,speaker:settings.locutor,...data})+'\n')
   })
 }
 function leave(){
@@ -136,7 +136,13 @@ function snapshot(){
 async function run(q){
   if(q.settings)settings=q.settings
   switch(q.op){
-    case 'say':return audio('say',{text:clean(q.text)})
+    case 'say': {
+      const text=clean(q.text)
+      if(!text)return ''
+      const parts=text.match(/[^.!?…]+[.!?…]+|[^.!?…]+$/gu)||[text]
+      for(const piece of parts)if(piece.trim())await audio('say',{text:piece.trim()})
+      return 'Listo'
+    }
     case 'login':await login(q.token);break
     case 'join':
     case 'watch':{

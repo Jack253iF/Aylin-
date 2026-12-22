@@ -2,13 +2,23 @@
 import { useConsciousnessStore } from '@proj-airi/stage-ui/stores/modules/consciousness'
 import { useProviderConfigStore } from '@proj-airi/stage-ui/stores/providers/config'
 import { useProviderStore } from '@proj-airi/stage-ui/stores/providers/provider'
-import { social } from '../../../shared/aylin'
+import { useRouter } from 'vue-router'
+import { presence, social } from '../../../shared/aylin'
 import type { AylinState, SocialState } from '../../../shared/aylin'
 import { useElectronEventaInvoke } from '@proj-airi/electron-vueuse'
 import { Button } from '@proj-airi/ui'
 import { onMounted, ref } from 'vue'
 import { aylinForget, aylinRemember, aylinSettings, aylinState } from '../../../shared/aylin'
 
+const router = useRouter()
+const observe = useElectronEventaInvoke(presence)
+const goal = ref('')
+const result = ref('')
+async function sense(op: 'look' | 'reflect' | 'point' | 'pause' | 'status') {
+  result.value = op === 'look' || op === 'point' ? 'Cambia a la ventana que quieres mostrar en 4 segundos.' : 'Un momento…'
+  try { result.value = await observe({ op, goal: goal.value }) }
+  catch (e) { result.value = String(e) }
+}
 const read = useElectronEventaInvoke(aylinState)
 const write = useElectronEventaInvoke(aylinSettings)
 const forget = useElectronEventaInvoke(aylinForget)
@@ -23,7 +33,7 @@ const switches = [
   ['memoria', 'Memoria persistente'],
   ['hábitos', 'Aprender hábitos de conversación'],
   ['diario', 'Diario autobiográfico simulado'],
-  ['percepción', 'Permitir observaciones de entorno añadidas manualmente'],
+
   ['autonomía', 'Preguntas e intereses propios durante la conversación'],
   ['filosófica', 'Curiosidad y dilemas filosóficos'],
   ['análisisDetallado', 'Análisis profundo (más uso de GPU/RAM)'],
@@ -45,6 +55,8 @@ async function save() {
   if (!state.value) return
   saving.value = true
   try {
+    result.value = ''
+    if (state.value.config.iniciativaLibre) state.value.config.autonomía = true
     state.value = await write(JSON.parse(JSON.stringify(state.value.config)))
     status.value = 'Configuración guardada en tu PC.'
   }
@@ -135,12 +147,49 @@ onMounted(async () => { await refresh(); await action('state'); await scan() })
         <p class="text-sm">Activo en el chat · {{ brain.activeModel || 'Sin elegir' }}</p>
       </section>
       <p v-if="alert" role="status" class="text-sm">{{ alert }}</p>
+      <section class="flex flex-col gap-3 rounded-xl bg-neutral-500/5 p-4">
+        <h3 class="font-semibold">Iniciativa y percepción</h3>
+        <label><input v-model="state.config.iniciativaLibre" type="checkbox"> Retomar temas por mi cuenta durante pausas</label>
+        <p class="text-sm">Necesita memoria y diario. Las notificaciones pueden mostrar recuerdos personales. Si activas la voz, también los leeré.</p>
+        <label>Intervalo mínimo · {{ state.config.intervalo }} minutos
+          <input v-model.number="state.config.intervalo" type="range" min="5" max="180" step="5" class="w-full">
+        </label>
+        <div>Silencio desde <input v-model.number="state.config.desde" class="w-14 bg-transparent" min="0" max="23" type="number"> hasta <input v-model.number="state.config.hasta" class="w-14 bg-transparent" min="0" max="23" type="number"> h</div>
+        <label><input v-model="state.config.percepción" type="checkbox"> Permitir análisis del monitor principal con Ollama local</label>
+        <label><input v-model="state.config.visionInicio" :disabled="!state.config.percepción" type="checkbox"> Observar al iniciar y comprobar cambios cada 90 segundos mientras uso el PC</label>
+        <p class="text-sm">La imagen completa puede incluir datos privados. La descripción caduca en tres minutos. Pausa con Ctrl + Mayús + F9 o el botón de pausa.</p>
+        <div class="flex flex-wrap gap-2">
+          <Button label="Guardar preferencias" @click="save" />
+          <Button label="Pausar o reanudar" @click="sense('pause')" />
+          <Button label="Ver estado" @click="sense('status')" />
+          <Button label="Mirar en 4 segundos" @click="sense('look')" />
+          <Button label="Retomar un recuerdo" @click="sense('reflect')" />
+        </div>
+        <input v-model="goal" placeholder="Elemento que quieres señalar, por ejemplo la lupa" class="rounded-lg bg-neutral-500/10 p-2">
+        <Button label="Señalar en 4 segundos y consultar antes del clic" :disabled="!goal.trim()" @click="sense('point')" />
+        <Button label="Abrir controles avanzados del PC" @click="router.push('/settings/modules/mcp')" />
+        <p role="status">{{ result || status }}</p>
+      </section>
       <details class="rounded-xl bg-neutral-500/5 p-4">
-        <summary class="cursor-pointer font-semibold">Voz local · Piper</summary>
+        <summary class="cursor-pointer font-semibold">Historia compartida · {{ state.episodes.length }} episodios recientes</summary>
+        <Button label="Actualizar diario" @click="refresh" />
+        <div v-for="r in state.reflections" :key="r.source" class="my-3 text-sm">
+          <strong>Idea de Aylin · {{ new Date(r.created).toLocaleString('es') }}</strong>
+          <p>{{ r.thought }}</p>
+        </div>
+        <article v-for="e in state.episodes" :key="e.start" class="my-3 rounded-lg bg-neutral-500/10 p-3">
+          <strong>{{ new Date(e.start).toLocaleString('es') }} · {{ e.count }} recuerdos</strong>
+          <p>{{ e.summary }}</p>
+          <small>{{ e.tone }} · {{ e.topics.join(' · ') }}</small>
+        </article>
+      </details>
+      <details class="rounded-xl bg-neutral-500/5 p-4">
+        <summary class="cursor-pointer font-semibold">Voz local · Kokoro y Piper</summary>
         <div class="mt-3 flex flex-col gap-3">
           <label><input v-model="state.config.leerVoz" type="checkbox"> Leer respuestas en voz alta</label>
           <p class="text-sm">Desactiva la voz anterior para evitar que hablen dos voces. Guarda antes de probar.</p>
-          <select v-model.number="state.config.locutor" class="rounded-lg bg-neutral-500/10 p-2">
+          <label><input v-model="state.config.vozNatural" type="checkbox"> Kokoro · Dora en español (CPU)</label>
+          <select v-if="!state.config.vozNatural" v-model.number="state.config.locutor"  class="rounded-lg bg-neutral-500/10 p-2">
             <option :value="0">Sharvard · Voz 1</option><option :value="1">Sharvard · Voz 2</option>
           </select>
           <label>Velocidad · {{ state.config.velocidad }} %
@@ -233,7 +282,8 @@ onMounted(async () => { await refresh(); await action('state'); await scan() })
         <div v-for="event in state.events.slice(0, 30)" :key="event.id" class="flex flex-col gap-1 rounded-lg bg-neutral-500/10 p-3">
           <small>{{ new Date(event.t).toLocaleString('es') }}</small>
           <p class="whitespace-pre-wrap break-words">{{ event.note || event.text }}</p>
-          <p v-if="event.question" class="text-sm text-neutral-500">{{ event.question }}</p>
+          <p v-if="event.reply" class="text-sm">Aylin · {{ event.reply }}</p>
+          <p v-if="event.question"  class="text-sm text-neutral-500">{{ event.question }}</p>
           <Button label="Eliminar recuerdo" @click="remove(event.id)" />
         </div>
         <Button v-if="!clearConfirm" label="Borrar memoria cognitiva" @click="clearConfirm = true" />

@@ -1,8 +1,19 @@
 # Aylin — escritorio local
 
-**Versión 0.4.0 · Windows 10/11 x64 · Español por defecto**
+**Versión 0.5.0 · Windows 10/11 x64 · Español por defecto**
 
 Aylin es una compañera digital personal basada en el escritorio de código abierto de AIRI, conservando su avatar, chat, voz, selector de modelo y ajustes. Esta edición no requiere una cuenta de AIRI, créditos Flux ni suscripción. La generación de texto se realiza mediante Ollama instalado en la misma computadora.
+
+## 0.5 · Presencia, visión y voz
+
+Actualiza con el mismo Instalar-Aylin.ps1. Cierra Aylin primero. La instalación intenta descargar Kokoro y sus voces, además de Piper. Elige en **Ajustes → Mente de Aylin** un modelo local que acepte imágenes. Para probar con 12 GB de VRAM recomiendo descargar con `ollama pull qwen3-vl:8b` y pulsar **Usar este modelo**. El rendimiento depende del equipo, del contexto y de los modelos abiertos.
+
+- **Historia compartida.** El diario incluye fragmentos de ambas partes de la conversación desde la actualización. Agrupa sesiones separadas por 45 minutos o por cambio de fecha. El tema principal se elige por relevancia. Los recuerdos se recuperan mediante coincidencias de palabras, su frecuencia, importancia y fecha. Se pueden consultar hasta 40 episodios recientes. Eliminar recuerdos borra sus ideas asociadas. El chat nativo mantiene su propio historial.
+- **Iniciativa.** Con memoria y diario activos, habilita Retomar temas por mi cuenta. Ajusta el intervalo y las horas de silencio. Guarda y prueba Retomar un recuerdo. La iniciativa automática intenta generar una frase sobre un turno anterior durante pausas de 15 segundos a 5 minutos de actividad del PC, después de al menos 5 minutos sin charla. No siempre interviene. Puede aparecer una notificación privada y sonar la voz si está activa. La percepción y la iniciativa se pausan con el bot de Discord conectado. Evita mostrar notificaciones al compartir pantalla.
+- **Ánimo.** Reconoce señales de preocupación, alivio, humor, corrección y límites. Las reglas son aproximadas. Pregunta cómo ha cambiado su personalidad para contextualizar la evolución. Es una simulación de comportamiento.
+- **Visión local.** Activa el permiso del monitor principal y guarda. Para mirar al iniciar, activa también la comprobación periódica. La app intenta observar tras 12 segundos y, mientras hay actividad, vuelve a comprobar cambios cada 90 segundos como mínimo. Envía la imagen entera al modelo local. No escribe las capturas en el diario. La descripción temporal puede influir en respuestas que queden en el historial. Cuidado con información confidencial. El botón Pausar o reanudar y Ctrl+Mayús+F9 (si Windows permite registrar el atajo) detienen la observación y la iniciativa hasta reanudar o reiniciar. Desmarca y guarda para desactivar permanentemente.
+- **Puntero experimental en Windows.** Escribe el elemento que buscas y pulsa Señalar. Cambia a la ventana de destino en cuatro segundos. Verifica el punto antes de confirmar mediante teclado, sin mover el cursor. Cancela si dudas. Se intenta un solo clic y se cancela si cambia la pantalla o el puntero. No uses esta prueba en operaciones sensibles. Los controles avanzados abren los ajustes MCP heredados y requieren permisos aparte. La observación ambiental no ejecuta acciones.
+- **Voz de escritorio.** Prueba Kokoro con Dora, 100 %. Alterna con Piper si buscas menor carga. La lectura intenta comenzar con la primera frase completa del flujo de texto. La primera carga puede tardar y la latencia depende del equipo. Evita habilitar simultáneamente la voz nativa y esta lectura.
 
 ## Cambios de la versión 0.4
 
@@ -10,7 +21,7 @@ Abre **Ajustes → Mente de Aylin**. Detectar de nuevo consulta los modelos de O
 
 Elige **Traviesa y directa** o **Tranquila y reflexiva**, ajusta los controles de franqueza, ocurrencias y brevedad y guarda. La memoria reciente se usa para retomar conversaciones. Pedir seriedad o silencio reduce la iniciativa y el humor. Los cambios se simulan con reglas y contexto. La evolución depende del modelo y de los ajustes.
 
-**Voz local** incluye dos voces de Piper Sharvard y velocidad ajustable. Guarda y escucha ambas. Activa Leer respuestas para usarla después de cada respuesta completa y desactiva la voz nativa anterior si se superponen. Esta salida de escritorio usa el dispositivo predeterminado de Windows sin sincronización labial propia. Se ejecuta en CPU y mantiene el modelo cargado tras el primer uso. La instalación descarga los modelos de voz y reconocimiento. El módulo usa Node y Python en segundo plano sin consolas visibles.
+**Voz local** incluye dos voces de Piper Sharvard y velocidad ajustable. Guarda y escucha ambas. Activa Leer respuestas para usarla durante las respuestas y desactiva la voz nativa anterior si se superponen. Esta salida de escritorio usa el dispositivo predeterminado de Windows sin sincronización labial propia. Se ejecuta en CPU y mantiene el modelo cargado tras el primer uso. La instalación descarga los modelos de voz y reconocimiento. El módulo usa Node y Python en segundo plano sin consolas visibles.
 
 ### Discord opcional
 

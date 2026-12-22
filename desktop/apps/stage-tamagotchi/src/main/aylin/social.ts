@@ -55,7 +55,7 @@ export function setupSocial(mind: Mind) {
     if (!child && ['state', 'off', 'leave'].includes(q.op)) return state
     const proc = child ?? start()
     const c = mind.c
-    const settings = { modelo: c.modelo, rasgos: { humor: c.rasgos.humor }, franqueza: c.franqueza, ocurrencias: c.ocurrencias, velocidad: c.velocidad, locutor: c.locutor }
+    const settings = { modelo: c.modelo, rasgos: { humor: c.rasgos.humor }, franqueza: c.franqueza, ocurrencias: c.ocurrencias, velocidad: c.velocidad, locutor: c.locutor, natural: c.vozNatural }
     const key = ++id
     const speaking = q.op === 'read' || q.op === 'test'
     const payload = { id: key, settings, op: speaking ? 'say' : q.op, token: q.op === 'login' ? q.token : undefined, channel: q.channel, mode: q.mode, text: q.op === 'test' ? '¡Hola! Soy Aylin. A ver, ¿qué te parece cómo sueno ahora?' : q.text?.slice(0, 1200) }
@@ -71,4 +71,13 @@ export function setupSocial(mind: Mind) {
       proc.stdin.write(JSON.stringify(payload) + '\n')
     })
   })
+  return {
+    connected: () => Boolean(state.bot),
+    say(text: string) {
+      if (state.bot || !mind.c.leerVoz) return
+      const c = mind.c
+      const proc = child ?? start()
+      proc.stdin.write(JSON.stringify({ op: 'say', id: ++id, text, settings: { velocidad: c.velocidad, locutor: c.locutor, natural: c.vozNatural } }) + '\n')
+    },
+  }
 }

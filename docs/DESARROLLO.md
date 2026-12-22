@@ -16,14 +16,14 @@ La interfaz nativa expone Mente de Aylin por IPC para cambiar configuración y m
 | Rasgos | Ocho rasgos editables, evolución gradual acotada ±20 respecto a la base. |
 | Memoria | Eventos SQLite con fecha, texto, síntesis, temas y preguntas. Recuperación léxica de hasta cuatro recuerdos pertinentes en el contexto de cada turno. |
 | Hábitos | Frecuencia por hora en días distintos; necesita al menos tres días y usa una ventana de 28 días. |
-| Curiosidad | Temas de conversación y preguntas, visibles en ajustes. Si se habilita iniciativa, se proponen curiosidades al responder, respetando horas de silencio. No se genera conversación de fondo ni se ejecutan acciones autónomas sin un turno. |
+| Curiosidad | Temas de conversación y preguntas, visibles en ajustes. Si se habilita iniciativa, se proponen curiosidades al responder, respetando horas de silencio. Desde 0.5, la iniciativa opcional permite generar frases de seguimiento en pausas. |
 | Modo ligero | Reglas heurísticas; no infiere sentimientos complejos ni significados de forma perfecta. |
 | Modo profundo | Segunda inferencia opcional local, análisis estructurado; si falla o ya está ocupado usa reglas. La evolución no es ajuste fino de pesos. |
 | Entorno | Observaciones manuales y funciones perceptivas nativas disponibles según proveedor y permisos; no hay grabación continua ni integración automática de sensores en memoria. |
 | Control | Memoria, diario, hábitos, percepción manual, iniciativa, emoción, rasgos, retención y nivel de análisis se editan sin tocar código. |
 | Conciencia | Simulación, no experiencia subjetiva demostrada. No debe manipular al usuario ni afirmar que sufre. |
 
-Los campos de configuración heredados se conservan a efectos de compatibilidad. El selector de Mente de Aylin actualiza el modelo nativo y el del módulo Discord. No existe un proceso de curiosidad en reposo. El reconocimiento de voz requiere recursos locales; algunos proveedores opcionales dependen de sus archivos de modelo o servicios instalados.
+Los campos de configuración heredados se conservan a efectos de compatibilidad. El selector de Mente de Aylin actualiza el modelo nativo y el del módulo Discord. La iniciativa de reposo utiliza un temporizador y Ollama. El reconocimiento de voz requiere recursos locales; algunos proveedores opcionales dependen de sus archivos de modelo o servicios instalados.
 
 ## Red y despliegue
 
@@ -45,3 +45,15 @@ Medición y prueba de extremo a extremo en Windows, empaquetado firmado, auditor
 Comparar modelos locales en conversaciones nuevas. Revisar recuperación tras reiniciar y respuestas tras pedir silencio. Verificar ambos locutores con la prueba integrada. Revisar en un servidor de prueba que el bot no se una en modo manual, pregunte al dueño en modo preguntar y solo entre automáticamente en el canal autorizado con compañía. Comprobar cancelación, salida del propietario, rechazo de audio sin consentimiento y que el historial de escritorio no aparezca en respuestas públicas. Verificar interrupciones, tiempos y uso de RAM/VRAM bajo carga. La prueba de políticas con datos sintéticos no reemplaza esta validación.
 
 Dependencias externas instaladas por el script en el equipo del usuario: discord.js y @discordjs/voice, Piper 1.3, faster-whisper 1.2.1, voces rhasspy/piper-voices es_ES-sharvard-medium y Systran/faster-whisper-base. Revisar sus licencias antes de redistribuir binarios o modelos.
+
+## 0.5 · Presencia, visión y voz
+
+Actualiza con el mismo Instalar-Aylin.ps1. Cierra Aylin primero. La instalación intenta descargar Kokoro y sus voces, además de Piper. Elige en **Ajustes → Mente de Aylin** un modelo local que acepte imágenes. Para probar con 12 GB de VRAM recomiendo descargar con `ollama pull qwen3-vl:8b` y pulsar **Usar este modelo**. El rendimiento depende del equipo, del contexto y de los modelos abiertos.
+
+- **Historia compartida.** El diario incluye fragmentos de ambas partes de la conversación desde la actualización. Agrupa sesiones separadas por 45 minutos o por cambio de fecha. El tema principal se elige por relevancia. Los recuerdos se recuperan mediante coincidencias de palabras, su frecuencia, importancia y fecha. Se pueden consultar hasta 40 episodios recientes. Eliminar recuerdos borra sus ideas asociadas. El chat nativo mantiene su propio historial.
+- **Iniciativa.** Con memoria y diario activos, habilita Retomar temas por mi cuenta. Ajusta el intervalo y las horas de silencio. Guarda y prueba Retomar un recuerdo. La iniciativa automática intenta generar una frase sobre un turno anterior durante pausas de 15 segundos a 5 minutos de actividad del PC, después de al menos 5 minutos sin charla. No siempre interviene. Puede aparecer una notificación privada y sonar la voz si está activa. La percepción y la iniciativa se pausan con el bot de Discord conectado. Evita mostrar notificaciones al compartir pantalla.
+- **Ánimo.** Reconoce señales de preocupación, alivio, humor, corrección y límites. Las reglas son aproximadas. Pregunta cómo ha cambiado su personalidad para contextualizar la evolución. Es una simulación de comportamiento.
+- **Visión local.** Activa el permiso del monitor principal y guarda. Para mirar al iniciar, activa también la comprobación periódica. La app intenta observar tras 12 segundos y, mientras hay actividad, vuelve a comprobar cambios cada 90 segundos como mínimo. Envía la imagen entera al modelo local. No escribe las capturas en el diario. La descripción temporal puede influir en respuestas que queden en el historial. Cuidado con información confidencial. El botón Pausar o reanudar y Ctrl+Mayús+F9 (si Windows permite registrar el atajo) detienen la observación y la iniciativa hasta reanudar o reiniciar. Desmarca y guarda para desactivar permanentemente.
+- **Puntero experimental en Windows.** Escribe el elemento que buscas y pulsa Señalar. Cambia a la ventana de destino en cuatro segundos. Verifica el punto antes de confirmar mediante teclado, sin mover el cursor. Cancela si dudas. Se intenta un solo clic y se cancela si cambia la pantalla o el puntero. No uses esta prueba en operaciones sensibles. Los controles avanzados abren los ajustes MCP heredados y requieren permisos aparte. La observación ambiental no ejecuta acciones.
+- **Voz de escritorio.** Prueba Kokoro con Dora, 100 %. Alterna con Piper si buscas menor carga. La lectura intenta comenzar con la primera frase completa del flujo de texto. La primera carga puede tardar y la latencia depende del equipo. Evita habilitar simultáneamente la voz nativa y esta lectura.
+

@@ -65,6 +65,8 @@ try {
   }
   & .\env\Scripts\python.exe -m pip install 'piper-tts==1.3.0' 'faster-whisper==1.2.1' 'huggingface-hub>=0.27,<1'
   if ($LASTEXITCODE -ne 0) { throw 'Error al instalar voz local. Usa Python 3.11 x64.' }
+  & .\env\Scripts\python.exe -m pip install 'kokoro-onnx==0.4.9'
+  if ($LASTEXITCODE -ne 0) { Write-Warning 'Kokoro no disponible. Selecciona Piper.' }
   & .\env\Scripts\python.exe install.py
   if ($LASTEXITCODE -ne 0) { throw 'No se pudieron descargar las voces y el reconocimiento local.' }
 } finally { Pop-Location }

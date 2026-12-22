@@ -36,7 +36,7 @@ export function studio(m, key, backend = 'http://127.0.0.1:11434') {
     if (!r.ok) throw Error('Ollama no está disponible.')
     return ((await r.json()).models ?? []).filter(isLocalModel)
   }
-  async function learn(text, epoch, model) {
+  async function learn(text, epoch, model, reply) {
     if (!m.c.memoria || !text || m.epoch !== epoch) return
     let result = lightweight(text)
     if (m.c.análisisDetallado && !busy) {
@@ -57,7 +57,7 @@ export function studio(m, key, backend = 'http://127.0.0.1:11434') {
       } catch { /* fall back to lightweight */ }
       finally { busy = false }
     }
-    if (epoch === m.epoch) m.add(text, result)
+    if (epoch === m.epoch) m.add(text, { ...result, reply })
   }
   return createServer(async (req, res) => {
     const send = (data, status = 200) => {
@@ -96,6 +96,9 @@ export function studio(m, key, backend = 'http://127.0.0.1:11434') {
       if (!model) return send({ error: 'Selecciona un modelo descargado de Ollama, no un modelo cloud.' }, 400)
       const last = body.messages.at(-1)
       const text = last.role === 'user' ? (typeof last.content === 'string' ? last.content : Array.isArray(last.content) ? last.content.filter(x => x.type === 'text').map(x => x.text).join(' ') : '') : ''
+      m.active++
+      res.once('close',()=>{m.active--})
+      m.lastModel=model.name
       const epoch = m.epoch
       const messages = [...body.messages]
       const persona = m.prompt(text)
@@ -106,11 +109,19 @@ export function studio(m, key, backend = 'http://127.0.0.1:11434') {
         body: JSON.stringify({ ...body, model: model.name, messages }), signal: AbortSignal.any([controller.signal, AbortSignal.timeout(300000)]) })
       if (!r.ok) return send({ error: (await r.text()).slice(0, 500) }, r.status)
       res.writeHead(200, { 'Content-Type': body.stream ? 'text/event-stream' : 'application/json' })
+      const decoder=new TextDecoder()
+      let raw=''
       for await (const chunk of r.body) {
+        if(raw.length<200000) raw+=decoder.decode(chunk,{stream:true})
         if (!res.write(chunk)) await once(res, 'drain', { signal: controller.signal })
       }
+      let reply=''
+      for(const line of (body.stream ? raw.split('\n').filter(x=>x.startsWith('data:')).map(x=>x.slice(5)) : [raw])){
+        try {const choice=JSON.parse(line).choices[0];reply+=choice.delta?.content||choice.message?.content||''}catch{}
+      }
+      reply=reply.replace(/<think>[\s\S]*?(<\/think>|$)/gi,'').replace(/<\|.*?\|>/gs,'').trim()
       res.end()
-      if (!controller.signal.aborted && text.trim()) void learn(text, epoch, model.name).catch(() => {})
+      if (!controller.signal.aborted && text.trim()) void learn(text, epoch, model.name, reply).catch(() => {})
     } catch (e) {
       if (res.headersSent) return res.destroy()
       send({ error: e.message === 'fetch failed' ? 'Abre Ollama desde el menú Inicio y descarga un modelo.' : e.message }, 400)
