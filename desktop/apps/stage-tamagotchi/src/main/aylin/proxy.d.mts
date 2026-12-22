@@ -1,0 +1,5 @@
+import type { Server } from 'node:http'
+import type { Mind } from './mind.mjs'
+export function studio(m: Mind, key: string, backend?: string): Server
+
+export function lightweight(text: string): Record<string, unknown>

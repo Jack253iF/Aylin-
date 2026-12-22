@@ -1,0 +1,73 @@
+import { randomBytes } from 'node:crypto'
+import { once } from 'node:events'
+import { mkdirSync } from 'node:fs'
+import { homedir } from 'node:os'
+import { join } from 'node:path'
+import { defineInvokeHandler } from '@moeru/eventa'
+import { createContext } from '@moeru/eventa/adapters/electron/main'
+import { app, dialog, ipcMain, session } from 'electron'
+import { aylinForget, aylinRemember, aylinSettings, aylinState } from '../../shared/aylin'
+import { Mind } from './mind.mjs'
+import { lightweight, studio } from './proxy.mjs'
+
+export async function startAylinLocal() {
+  // This guard applies to the app's Chromium network requests; OS tools and Ollama have their own network policies.
+  const nativeFetch = globalThis.fetch.bind(globalThis)
+  globalThis.fetch = (input, init) => {
+    const url = new URL(typeof input === 'string' || input instanceof URL ? input : input.url)
+    if (['http:', 'https:'].includes(url.protocol) && !['127.0.0.1', 'localhost', '[::1]'].includes(url.hostname))
+      return Promise.reject(new Error('Aylin local: conexión externa deshabilitada.'))
+    return nativeFetch(input, { ...init, redirect: 'error' })
+  }
+  const ses = session.defaultSession
+  await ses.setProxy({ mode: 'direct' })
+  ses.webRequest.onBeforeRequest((details, callback) => {
+    const url = new URL(details.url)
+    if (url.protocol === 'http:' && ['localhost', '127.0.0.1'].includes(url.hostname) && url.port === '11434' && ['/v1/models', '/v1/chat/completions'].includes(url.pathname)) {
+      callback({ redirectURL: 'http://127.0.0.1:8765' + url.pathname + url.search })
+      return
+    }
+    const remote = ['http:', 'https:', 'ws:', 'wss:'].includes(url.protocol)
+      && !['127.0.0.1', 'localhost', '[::1]'].includes(url.hostname)
+    callback({ cancel: remote })
+  })
+  const dir = join(homedir(), '.aylin')
+  mkdirSync(dir, { recursive: true, mode: 0o700 })
+  const mind = new Mind(join(dir, 'memoria.sqlite'))
+  const secret = randomBytes(32).toString('hex')
+  const server = studio(mind, secret)
+  server.listen(8765, '127.0.0.1')
+  try {
+    await once(server, 'listening')
+  }
+  catch (error) {
+    dialog.showErrorBox('Aylin', 'No se pudo iniciar la memoria local. Cierra la versión anterior de Aylin y vuelve a abrirla.\n' + String(error))
+    mind.db.close()
+    app.quit()
+    throw error
+  }
+  // A fresh in-process secret is never displayed or persisted. Only Electron requests get it.
+  ses.webRequest.onBeforeSendHeaders({ urls: ['http://127.0.0.1:8765/*'] }, (details, callback) => {
+    const headers = { ...details.requestHeaders }
+    for (const name of Object.keys(headers)) {
+      if (name.toLowerCase() === 'authorization') delete headers[name]
+    }
+    headers.Authorization = 'Bearer ' + secret
+    callback({ requestHeaders: headers })
+  })
+  const context = createContext(ipcMain).context
+  const snapshot = () => ({ config: mind.c, ...mind.state() })
+  defineInvokeHandler(context, aylinState, snapshot)
+  defineInvokeHandler(context, aylinSettings, (p) => { mind.settings(p); return snapshot() })
+  defineInvokeHandler(context, aylinForget, (id) => { mind.forget(id); return snapshot() })
+  defineInvokeHandler(context, aylinRemember, ({ kind, text }) => {
+    if (!mind.c.memoria || !['recuerdo', 'entorno'].includes(kind) || (kind === 'entorno' && !mind.c.percepción) || typeof text !== 'string' || !text.trim())
+      throw new Error('Comprueba los ajustes de privacidad y el texto.')
+    mind.add(text, lightweight(text), kind)
+    return snapshot()
+  })
+  app.once('before-quit', () => {
+    server.close()
+    server.closeAllConnections()
+  })
+}

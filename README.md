@@ -1,59 +1,74 @@
-# Aylin · 0.2.0
+# Aylin — escritorio local
 
-Compañera digital para escritorio con personalidad editable, recuerdos locales y humor existencial opcional. Versión de desarrollo. **[Manual para Windows y Codex (PDF)](docs/Aylin.pdf)** · [Guía técnica y evolución](docs/DESARROLLO.md) · [Código original](airi/README.md)
+**Versión 0.3.0 · Windows 10/11 x64 · Español por defecto**
 
-## Qué incluye
+Aylin es una compañera digital personal basada en el escritorio de código abierto de AIRI, conservando su avatar, chat, voz, selector de modelo y ajustes. Esta edición no requiere una cuenta de AIRI, créditos Flux ni suscripción. La generación de texto se realiza mediante Ollama instalado en la misma computadora.
 
-- **AIRI Desktop** en [airi/](airi/), copia de los archivos de [moeru-ai/airi en a3f112a](https://github.com/moeru-ai/airi/tree/a3f112a2990fb16828fb1c333023d026e995e61e). Conserva la [licencia MIT](airi/LICENSE), su nombre y su interfaz. Es una instantánea sin el historial original. El proyecto y el personaje nuevos se llaman Aylin.
-- **Estudio local** en [aylin/](aylin/). Edita ocho rasgos, seis dimensiones de ánimo, ritmo de aprendizaje, horarios, retención, curiosidad y límites. Los perfiles Exploradora, Serena e Irónica cambian solo algunos controles. Confirma con Guardar cambios.
-- **Diario con fuentes**. Contrasta la interpretación del modelo con el texto del turno, busca por tema y elimina recuerdos. Las estadísticas y los estados se recalculan desde los registros conservados.
-- **Puente a Ollama**. Añade el estado del personaje al chat de AIRI mediante OpenAI Compatible. Se puede utilizar el panel de forma independiente. El código de AIRI queda separado para facilitar las actualizaciones.
+## Instalar o actualizar
 
-## Instalación en Windows con PowerShell
+**Si ya instalaste la edición anterior:** cierra AIRI/Aylin y sus antiguas ventanas de PowerShell o CMD (incluido el servidor de memoria del puerto 8765). Descarga o actualiza este repositorio. No borres la carpeta `%USERPROFILE%\.aylin`: contiene la memoria de la edición anterior.
 
-Necesitas Git, Node.js 24 LTS actualizado (24.2 o superior de la serie 24), pnpm 11.24.0 y Ollama en ejecución. Usa una ruta corta, por ejemplo una carpeta de proyectos en la raíz del disco. Autoriza GitHub desde Git para acceder al repositorio privado. Evita incluir credenciales en comandos o archivos.
+1. Ten instalado [Node.js 24 LTS](https://nodejs.org/), pnpm 11.24.0 y [Ollama](https://ollama.com/download/windows). Si falta pnpm, ejecuta una vez `npm install -g pnpm@11.24.0`.
+2. Instala un modelo de Ollama si no tienes ninguno. Para una RTX 3060 de 12 GB y 16 GB de RAM, empieza con un modelo de 4B–8B cuantizado a 4 bits; el tamaño y uso de VRAM varían por arquitectura/contexto. Ejemplo: `ollama pull qwen3:4b`. No necesitas descargar otro si ya tienes uno local compatible.
+3. Abre PowerShell en la raíz del repositorio y ejecuta **una sola vez**:
 
-```powershell
-git clone https://github.com/Jack253iF/Aylin-.git
-cd Aylin-
-node --version
-pnpm --version
-ollama list
-npm test
-```
+   ```powershell
+   powershell -NoProfile -ExecutionPolicy Bypass -File .\Instalar-Aylin.ps1
+   ```
 
-Si falta pnpm, instala la versión del proyecto con `npm install -g pnpm@11.24.0`. Si falta el modelo y tienes espacio, ejecuta `ollama pull qwen3.5:9b`. Para una primera prueba más ligera puedes usar `ollama pull qwen3.5:4b` y cambiar Modelo en el panel. Usa una etiqueta local que aparezca en `ollama list`. Evita modelos cloud para conversaciones privadas.
+   La primera compilación necesita Internet para las dependencias y los recursos locales incluidos, espacio de disco y tiempo. El script no exige privilegios de administrador. El cambio de política se limita al proceso que lo ejecuta. Si Ollama estaba abierto al desactivar su nube, sal de Ollama desde su bandeja y vuelve a abrirlo desde Inicio (no hace falta reiniciar Windows).
+4. Cierra PowerShell. Abre **Aylin** desde el escritorio o Inicio, o ejecuta `%LOCALAPPDATA%\Programs\Aylin\Aylin.exe`. Ollama debe estar disponible en su aplicación de bandeja.
 
-### Prueba rápida del personaje
+No uses `npm start`, `pnpm dev` ni el antiguo panel. La aplicación empaquetada es una aplicación gráfica, no un servidor de desarrollo. Electron y Ollama tienen sus procesos normales de fondo; los ajustes y chat mantienen sus ventanas nativas cuando los abras.
 
-Ejecuta `npm run panel` en la raíz. No requiere instalar paquetes de Node adicionales. Abre http://127.0.0.1:8765/ y pega la clave local que aparece en la terminal. Es privada. No la incluyas en capturas, conversaciones ni commits. Selecciona un perfil, guarda, conversa y espera a que termine el análisis. Si no hay modelo, podrás editar el perfil pero el chat no responderá. Detén el panel con Ctrl+C antes del arranque conjunto.
+**Para actualizar:** cierra Aylin, actualiza el repositorio y vuelve a ejecutar el mismo instalador. No vuelvas a instalar tus modelos.
 
-### Escritorio completo
+### Primer inicio
 
-Una vez, desde la raíz, descarga las dependencias de AIRI. Puede ocupar varios GB y tardar. El monorepo de AIRI incluye scripts de compilación propios.
+- Pulsa **Configurar modelo local**. Elige Ollama, conecta y selecciona un modelo de los que ya están descargados.
+- No necesitas una API key, introducir una URL, iniciar sesión ni configurar un segundo modelo.
+- Ajusta voz/avatar en la interfaz original. Para reconocimiento local de voz, selecciona Sherpaw con el modelo multilingüe incluido en la compilación. Algunos modelos neuronales opcionales de voz requieren archivos adicionales que se deben obtener antes de trabajar sin Internet.
+- Abre Ajustes → **Mente de Aylin** para editar rasgos, emociones base, memoria, aprendizaje, diario y uso de recursos. Los cambios se guardan con el botón Guardar cambios; la memoria también se puede consultar o eliminar.
 
-```powershell
-cd airi
-pnpm install --frozen-lockfile
-cd ..
-npm start
-```
+### Privacidad realista
 
-El comando final lanza el servicio y AIRI en modo de desarrollo. No incluye un EXE empaquetado. Las siguientes veces basta con `npm start`. El panel sigue disponible en el navegador. Si falla Electron, revisa la terminal y prueba `pnpm dev:tamagotchi` dentro de airi para aislar el problema.
+| Componente | Política de esta edición |
+|---|---|
+| Cuenta, Flux, pagos | No se inicia el mecanismo de autenticación hospedada; no se ofrece compra. |
+| Modelos de chat | Solo Ollama local en `127.0.0.1:11434`; catálogo de modelos instalados, rechazo de modelos cloud. |
+| Memoria y estado | Una base SQLite en `%USERPROFILE%\.aylin\memoria.sqlite`, reutiliza la creada por la edición 0.2. |
+| Puertos internos | El puente de memoria es parte del proceso principal, escucha solo en la propia PC (8765) y usa una clave efímera interna. El canal nativo también se limita a loopback. No se abre una web de configuración. |
+| Red | Se bloquean solicitudes HTTP/HTTPS/WS/WSS externas del renderer y HTTP/HTTPS mediante fetch del proceso principal; se desactivan reportes, analítica hospedada, políticas remotas y actualizaciones automáticas. No es un cortafuegos de Windows. |
+| Ollama | El instalador establece `disable_ollama_cloud: true` en `%USERPROFILE%\.ollama\server.json`, respetando otras propiedades; reinicia Ollama para aplicar. |
+| Integraciones | Discord, APIs externas, marketplace, descargas externas en tiempo de ejecución y sincronización cloud no forman parte del modo local. Herramientas MCP externas iniciadas voluntariamente son procesos independientes: no las habilites si quieres aislamiento. |
 
-1. En el escritorio crea o selecciona un personaje llamado Aylin. Elige un avatar y una voz en los ajustes propios de AIRI. Evita instrucciones de identidad contradictorias.
-2. En los ajustes del proveedor de conversación elige **OpenAI Compatible** y el protocolo **Chat Completions**. Base URL `http://127.0.0.1:8765/v1/`. API Key es la clave local del panel. Escoge el modelo configurado en el estudio. El puente utiliza siempre ese modelo.
-3. Envía desde AIRI una frase ficticia única. Espera unos segundos y pulsa Actualizar estado en el panel. Busca esa frase en Diario. Si falta, revisa proveedor, puerto, clave, etiqueta de Ollama y estado del análisis.
-4. Prueba una conversación nueva sobre ese mismo tema, revisa el original y bórralo. El historial que guarda AIRI es independiente. Comprueba ambos antes de compartir el equipo.
+El modo local no requiere Internet **para chat con un modelo ya descargado y los recursos instalados**. El instalador sí. No se promete aislamiento de todo el sistema operativo. Si se desea esa garantía, configura un cortafuegos saliente para los ejecutables después de comprobar que se permite el tráfico loopback.
 
-Si recibes un error de origen, usa el escritorio de desarrollo con origen HTTP local. No desactives la seguridad de Electron. No se admite Responses API. Usa una sola persona y un solo perfil privado por base de datos.
+### Rendimiento
 
-## Límites importantes
+- **Modo ligero (predeterminado):** una sola generación del modelo por turno; extracción local de temas/curiosidades, cambios de ánimo y rasgos mediante reglas ligeras, sin una segunda generación.
+- **Análisis profundo (opcional):** permite una segunda inferencia de corta duración con el mismo modelo elegido en Ollama; puede competir por VRAM y aumentar la latencia.
+- Sin precarga automática de inferencia ni ping de chat periódico para Ollama. Las comprobaciones de conectividad y catálogo sí se realizan.
+- Configuración sugerida para 16 GB de RAM: no actives análisis profundo al principio; utiliza un modelo 4B–8B Q4, avatar Live2D y no cargues simultáneamente reconocimiento/TTS pesados si no los necesitas. El uso real depende de los modelos y controladores.
+- El modelo generativo no es una conciencia real. La personalidad, memoria, hábitos, curiosidad y emociones son estados de software editables. No se afirma que sienta experiencias.
 
-La personalidad y el estado afectivo son simulaciones. El análisis puede equivocarse. La memoria está activada de inicio y se guarda sin cifrado propio en `~/.aylin/memoria.sqlite`. La clave se guarda en `~/.aylin/clave.txt`. Pausar la memoria deja de usarla en el prompt y detiene los nuevos registros. Para eliminarla usa Borrar toda la memoria. La retención borra los registros más antiguos al reducirla. No conectes salas de terceros al perfil privado.
+### Solución de problemas
 
-No hay escucha ni captura automática en el módulo nuevo. Las preguntas espontáneas se muestran solo en el panel visible cuando se autorizan. El avatar, cámara, voz, Discord y herramientas tienen configuración propia en AIRI. Aylin aún no integra RVC, acciones autónomas del PC ni conversaciones grupales aisladas. No se ha validado la combinación Windows + Electron + modelo real en esta versión.
+- **No aparecen modelos**: abre Ollama, ejecuta `ollama list` una vez para confirmar los modelos descargados y vuelve a comprobar la conexión en Aylin.
+- **Puerto 8765 ocupado**: cierra la antigua versión y su servidor de memoria antes de iniciar Aylin; no se mata automáticamente ningún otro programa.
+- **Faltan voces**: usa un proveedor local y archivos de modelo ya disponibles. Los modelos de voz que precisan una descarga externa no pueden descargarse mientras Aylin está en modo local.
+- **Datos anteriores**: la memoria SQLite se conserva. El escritorio Aylin tiene una identidad propia de aplicación y sus ajustes nativos pueden empezar de cero. La carpeta de datos anterior no se borra. Exporta/importa personajes desde la interfaz nativa si lo necesitas.
+- Eliminar recuerdos de Mente de Aylin no elimina el historial de chats nativo. Administra ese historial aparte desde Datos.
+- En modo local no se inicia sesión por Discord ni se usan llamadas de Discord. Esa integración debe ser futura/optativa, porque Discord no funciona desconectado.
 
-## Instrucción para Codex en el equipo de destino
+## Organización
 
-> Lee README.md y docs/DESARROLLO.md. Verifica el entorno y el espacio, respeta la instalación existente, usa una sola instancia del servicio y ejecuta npm test. Instala únicamente las dependencias que falten. Arranca el escritorio y valida el recorrido AIRI → Aylin → Ollama → Diario con datos ficticios. No publiques secretos ni actives cámara, micrófono, Discord o control del escritorio sin mi autorización. Registra versiones, errores y resultados reales.
+- `desktop/`: código fuente completo del escritorio y sus paquetes, basado en AIRI; se mantienen sus identificadores técnicos internos por compatibilidad y su licencia MIT.
+- `desktop/apps/stage-tamagotchi/src/main/aylin/`: memoria cognitiva, almacenamiento y puente local.
+- `desktop/apps/stage-tamagotchi/src/renderer/pages/settings/aylin.vue`: ajustes de personalidad dentro del escritorio.
+- `Instalar-Aylin.ps1`: único instalador para Windows; compila y crea accesos directos.
+- `tests/`: pruebas automáticas del núcleo de memoria y comunicación local.
+- `docs/DESARROLLO.md`: estado técnico, limitaciones y siguientes pasos.
+- `UPSTREAM`: versión de la base AIRI y trazabilidad de licencia.
+
+Pruebas del núcleo: `npm test` con Node 24, sin descargar modelos.

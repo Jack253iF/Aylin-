@@ -2,8 +2,8 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { createServer } from 'node:http'
 import { once } from 'node:events'
-import { Mind, silent } from '../aylin/mind.mjs'
-import { studio } from '../aylin/server.mjs'
+import { Mind, silent } from '../desktop/apps/stage-tamagotchi/src/main/aylin/mind.mjs'
+import { studio, isLocalModel, lightweight } from '../desktop/apps/stage-tamagotchi/src/main/aylin/proxy.mjs'
 import { mkdtempSync, rmSync } from 'node:fs'
 import { join } from 'node:path'
 import { tmpdir } from 'node:os'
@@ -70,15 +70,18 @@ test('quiet hours wrap midnight', () => {
 })
 test('provider, access, streaming and learning', async (t) => {
   const m = new Mind()
-  let seen
+  let seen, deepCalls = 0
   const stub = createServer(async (req, res) => {
+    if (req.url === '/api/tags') return res.end(JSON.stringify({ models: [{ name: 'local:latest', size: 100 }, { name: 'qwen:cloud', size: 0 }, { name: 'remote:latest', size: 100, remote_host: 'ollama.com' }] }))
     let raw = ''
     for await (const chunk of req) raw += chunk
     const obj = JSON.parse(raw)
-    if (req.url === '/api/chat')
+    if (req.url === '/api/chat') {
+      deepCalls++
       return res.end(
         JSON.stringify({ message: { content: '{"temas":["luna"]}' } }),
       )
+    }
     seen = obj
     res.end(
       obj.stream
@@ -99,10 +102,10 @@ test('provider, access, streaming and learning', async (t) => {
   })
   const url = 'http://127.0.0.1:' + app.address().port
   const headers = { Authorization: 'Bearer test' }
-  assert.equal((await fetch(url + '/state')).status, 401)
+  assert.equal((await fetch(url + '/v1/models')).status, 401)
   assert.equal(
     (
-      await fetch(url + '/state', {
+      await fetch(url + '/v1/models', {
         headers: { ...headers, Origin: 'https://example.com' },
       })
     ).status,
@@ -113,6 +116,7 @@ test('provider, access, streaming and learning', async (t) => {
       headers,
       method: 'POST',
       body: JSON.stringify({
+        model: 'local:latest',
         messages: [{ role: 'user', content: 'luna' }],
         stream,
       }),
@@ -123,4 +127,22 @@ test('provider, access, streaming and learning', async (t) => {
   for (let i = 0; i < 50 && m.state().events.length < 2; i++)
     await new Promise((resolve) => setTimeout(resolve, 10))
   assert.deepEqual(m.state().interests, ['luna'])
+  assert.equal(deepCalls, 0)
+  assert.equal(seen.model, 'local:latest')
+  const listed = await (await fetch(url + '/v1/models', { headers })).json()
+  assert.deepEqual(listed.data.map(x => x.id), ['local:latest'])
+  const cloud = await fetch(url + '/v1/chat/completions', { method: 'POST', headers, body: JSON.stringify({ model: 'qwen:cloud', messages: [{ role: 'user', content: 'test' }] }) })
+  assert.equal(cloud.status, 400)
+  m.settings({ análisisDetallado: true })
+  await (await fetch(url + '/v1/chat/completions', { method: 'POST', headers, body: JSON.stringify({ model: 'local:latest', messages: [{ role: 'user', content: 'luna' }] }) })).text()
+  for (let i = 0; i < 50 && m.state().events.length < 3; i++) await new Promise(resolve => setTimeout(resolve, 10))
+  assert.equal(deepCalls, 1)
+})
+
+test('local-only catalogue and lightweight sentiment', () => {
+  assert.equal(isLocalModel({ name: 'qwen:cloud', size: 100 }), false)
+  assert.equal(isLocalModel({ name: 'qwen:local', size: 100 }), true)
+  assert.equal(isLocalModel({ name: 'remote', size: 100, remote_model: 'model' }), false)
+  assert.equal(isLocalModel({ name: 'missing', size: 0 }), false)
+  assert.ok(lightweight('gracias por hablar de astronomía').ánimo.alegría > 0)
 })

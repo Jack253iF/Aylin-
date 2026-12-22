@@ -1,11 +1,9 @@
 {
   "name": "aylin-desktop",
   "private": true,
-  "version": "0.2.0",
+  "version": "0.3.0",
   "engines": {"node": ">=24.2.0"},
   "scripts": {
-    "start": "node aylin/start.mjs",
-    "panel": "node aylin/server.mjs",
     "test": "node --test tests/*.test.mjs"
   }
 }
