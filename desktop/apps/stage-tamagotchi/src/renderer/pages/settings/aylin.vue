@@ -12,6 +12,20 @@ import { aylinForget, aylinRemember, aylinSettings, aylinState } from '../../../
 
 const router = useRouter()
 const observe = useElectronEventaInvoke(presence)
+const workshopBusy = ref(false)
+const eraseWorkshop = ref(false)
+const workshopResult = ref('')
+async function workshop(clear=false) {
+  if(workshopBusy.value)return
+  workshopBusy.value=true
+  try {
+    workshopResult.value=await observe({op:clear?'clearWorkshop':'create'})
+    const next=await read()
+    if(state.value)state.value.pieces=next.pieces
+  }
+  catch(e){workshopResult.value=String(e)}
+  finally{workshopBusy.value=false;eraseWorkshop.value=false}
+}
 const goal = ref('')
 const result = ref('')
 async function sense(op: 'look' | 'reflect' | 'point' | 'control' | 'inspect' | 'pause' | 'status') {
@@ -56,7 +70,7 @@ async function save() {
   saving.value = true
   try {
     result.value = ''
-    if (state.value.config.iniciativaLibre || state.value.config.ideasPrivadas) state.value.config.autonomía = true
+    if (state.value.config.iniciativaLibre || state.value.config.ideasPrivadas || state.value.config.taller) state.value.config.autonomía = true
     state.value = await write(JSON.parse(JSON.stringify(state.value.config)))
     status.value = 'Configuración guardada en tu PC.'
   }
@@ -146,6 +160,34 @@ onMounted(async () => { await refresh(); await action('state'); await scan() })
           <Button label="Usar este modelo" :disabled="!model" @click="choose" />
         </div>
         <p class="text-sm">Activo en el chat · {{ brain.activeModel || 'Sin elegir' }}</p>
+      </section>
+      <section class="flex flex-col gap-3 rounded-xl bg-neutral-500/5 p-4">
+        <h3 class="font-semibold">Taller creativo · Aylin 0.8</h3>
+        <label><input v-model="state.config.taller" type="checkbox"> Permitir proyectos creativos propios</label>
+        <p class="text-sm">Requiere memoria y diario. Guarda y avanza tres veces para probarlo. Activa las ideas privadas o la iniciativa para que avance en las pausas. Solo los resultados finales pueden generar avisos.</p>
+        <div class="flex flex-wrap gap-2">
+          <Button label="Guardar ajustes" :disabled="saving" @click="save" />
+          <Button :label="workshopBusy ? 'Creando…' : 'Avanzar una etapa'" :disabled="workshopBusy || saving" @click="workshop()" />
+          <Button label="Actualizar" @click="refresh" />
+        </div>
+        <p role="status" class="text-sm">{{ workshopResult || status }}</p>
+        <article v-for="piece in state.pieces.slice(0,6)" :key="piece.id" class="rounded-lg bg-neutral-500/10 p-3">
+          <strong>{{ piece.topic }} · {{ ['Boceto','Giro','Resultado'][piece.step] }}</strong>
+          <p>{{ piece.body }}</p>
+          <small>{{ new Date(piece.created).toLocaleString('es') }}</small>
+        </article>
+        <Button v-if="state.pieces.length && !eraseWorkshop" label="Borrar taller" @click="eraseWorkshop=true" />
+        <div v-if="eraseWorkshop" class="flex gap-2">
+          <Button label="Eliminar todas las piezas" :disabled="workshopBusy" @click="workshop(true)" />
+          <Button label="Cancelar" @click="eraseWorkshop=false" />
+        </div>
+        <details>
+          <summary class="cursor-pointer font-semibold">Cómo he cambiado al conversar</summary>
+          <p v-if="!state.learning.learned.length">Prueba a decir «Sé más breve» o «No me des la razón». Actualiza el panel cuando termine de responder.</p>
+          <p v-for="rule in state.learning.learned" :key="rule.name">{{ rule.rule }} · recuerdo {{ rule.source }}</p>
+          <p v-for="link in state.learning.links" :key="link.topic">{{ link.topic }} · {{ link.days }} días · «{{ link.anchor }}»</p>
+          <p>Correcciones recientes detectadas · {{ state.learning.errors.length }}</p>
+        </details>
       </section>
       <section class="flex flex-col gap-3 rounded-xl bg-neutral-500/5 p-4">
         <h3 class="font-semibold">Vida interior · {{ state.life.stance }}</h3>

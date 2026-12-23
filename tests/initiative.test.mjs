@@ -16,7 +16,9 @@ test('actual idle loop makes a private note, respects pause and Discord, and lat
     if(url.endsWith('tags'))return Response.json({models:[{name:'local',size:800}]})
     assert.ok(url.endsWith('chat'))
     assert.equal(JSON.parse(opts.body).stream,false)
-    return Response.json({message:{content:JSON.stringify({frase:'Idea '+ ++count})}})
+    const drafts=['Un barco que viaja por los sueños','Sus velas atrapan las palabras más extrañas','He fundado una naviera para pasajeros dormidos.']
+    count++
+    return Response.json({message:{content:JSON.stringify({frase:drafts[count-3]??'Idea '+count})}})
   })
   // Run production scheduling logic with a deterministic clock and no Electron process.
   const raw=readFileSync(new URL('presence.ts',dir),'utf8')
@@ -57,5 +59,16 @@ test('actual idle loop makes a private note, respects pause and Discord, and lat
   assert.equal(m.reflections()[0].shared,1)
   runtime.tick(); await new Promise(resolve=>setImmediate(resolve))
   assert.equal(count,2)
+  m.settings({taller:true})
+  for(let i=0;i<3;i++){
+    now+=16*60000
+    runtime.tick()
+    await new Promise(resolve=>setImmediate(resolve))
+    assert.equal(m.pieces()[0]?.step,i)
+    if(i<2)assert.deepEqual(said,['Idea 2'])
+  }
+  assert.deepEqual(said,['Idea 2','He fundado una naviera para pasajeros dormidos.'])
+  await runtime.invoke({op:'clearWorkshop'})
+  assert.equal(m.pieces().length,0)
   m.db.close()
 })

@@ -7,6 +7,9 @@ export class Mind {
   epoch: number
   lastModel?: string
   scene: { text: string, until: number } | null
+  project(now?:number,manual?:boolean): {topic:string,step:number,prompt:string,after:number}|undefined
+  finish(project:object,raw:unknown): string
+  clearWorkshop():void
   nextIdea(): {source:number,topic:string,stage:string,context:object} | undefined
   reflect(id: number, text: string, t?:number, project?:object, shared?:boolean): void
   expression(text:string): {gesture:string, intensity:number}

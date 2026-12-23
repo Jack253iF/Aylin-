@@ -1,8 +1,35 @@
 # Aylin — escritorio local
 
-**Versión 0.7.0 · Windows 10/11 x64 · Español por defecto**
+**Versión 0.8.0 · Windows 10/11 x64 · Español por defecto**
 
 Aylin es una compañera digital personal basada en el escritorio de código abierto de AIRI, conservando su avatar, chat, voz, selector de modelo y ajustes. Esta edición no requiere una cuenta de AIRI, créditos Flux ni suscripción. La generación de texto se realiza mediante Ollama instalado en la misma computadora.
+
+## 0.8 · Prueba de hoy
+
+Cierra Aylin desde la bandeja. Actualiza la copia de GitHub y ejecuta el mismo `Instalar-Aylin.ps1`. Conserva los datos de 0.7. El nuevo taller está apagado al actualizar para evitar consumo inesperado. Abre **Ajustes → Mente de Aylin**. Elige un modelo de Ollama que ya tengas descargado. Para una RTX 3060 de 12 GB con 16 GB de RAM, empieza con un único modelo, sin análisis detallado ni visión periódica. Si quieres comparar dos modelos, usa las mismas frases en chats nuevos.
+
+### Ver el comportamiento sin esperar varios días
+
+1. **Iniciativa propia.** Activa memoria, diario y **Permitir proyectos creativos propios**. Guarda los ajustes. Pulsa **Avanzar una etapa** tres veces, esperando cada resultado. Aylin elige un reto según su carácter, esboza una premisa, le busca un giro y escribe una pieza final. Sal y vuelve a entrar entre dos pasos para comprobar la continuidad. Pregúntale «¿Qué inventaste en tu taller y qué cambiarías?». El taller genera ficción local y no realiza acciones externas.
+2. **Criterio y adaptación.** Dile «No me des la razón por costumbre», luego propón una idea discutible y pídele su opinión. Prueba «Sé más breve» y después «Quiero más detalle». Guarda primero los ajustes pendientes y pulsa **Actualizar**. En **Cómo he cambiado al conversar** revisa la regla detectada y el número de recuerdo. La preferencia más reciente de cada tipo sustituye a la anterior. Eliminar ese recuerdo retira su efecto y puede recuperar una preferencia previa.
+3. **Iniciativa en reposo.** Activa *Guardar ideas creativas* para que trabaje en privado. Activa *Retomar temas por mi cuenta* si deseas que pueda intervenir. Empieza con 15 minutos. El taller respeta el silencio, la pausa, la actividad de entrada, la conversación en curso y la conexión del bot de Discord. Los borradores del taller no producen avisos. Solo se puede anunciar la pieza final si está habilitada la iniciativa y el ciclo decide compartirla. Los recuerdos normales pueden generar sus propias intervenciones.
+4. **Voz y gestos.** Con auriculares, activa el micrófono del chat y la lectura local. Prueba sensibilidad 45. Interrumpe una respuesta y comprueba que no se lea la cola anterior. Pídele una pregunta y luego una broma. Un avatar compatible puede pasar de la emoción de entrada a un gesto de curiosidad o alegría antes de volver al reposo. Expresividad en cero desactiva los gestos adaptativos de Aylin. Las animaciones disponibles dependen del avatar.
+5. **Discord.** Guarda las opciones antes de conectar el bot y usa un canal de prueba. Cada participante puede mencionar al bot con `@Aylin libre` si habilitaste charla libre. Pregúntale algo usando su nombre. Si Aylin te devuelve una pregunta, prueba contestar «Sí, claro» sin repetirlo. Hay una ventana de 18 segundos para una continuación breve por la misma persona en modo libre. Para cortar sin réplica usa `@Aylin silencio absoluto`. Para retirar la escucha usa `@Aylin parar`.
+
+### Qué cambia en Discord
+
+Cada participante puede guardar explícitamente una preferencia, una broma y un plan por bot y canal. Sustituir una categoría conserva las otras dos. Las notas pueden leerse en voz alta y se guardan como texto local hasta 30 días de uso, con depuración al consultar. Los mensajes originales de Discord permanecen en el servicio. No introduzcas secretos.
+
+- `@Aylin recuerda público prefiero el jazz`
+- `@Aylin recuerda público broma: el ascensor cósmico`
+- `@Aylin recuerda público plan: aprender piano`
+- `@Aylin olvida` borra las tres notas de esa persona en el canal, vacía su contexto y detiene su escucha.
+
+Con las réplicas juguetonas habilitadas, «Aylin, silencio» puede producir una ocurrencia generada a partir del intercambio público reciente. Ante demora o texto inadecuado usa una frase corta predefinida. La orden absoluta y la retirada de permiso tienen prioridad. Discord utiliza Internet. Las notas, el taller y el diario del escritorio son independientes.
+
+### Qué observar al probar
+
+Anota modelo exacto, voz, frase de entrada, respuesta literal, qué esperabas y segundos hasta el primer audio. Para un fallo de memoria anota si ocurrió antes o después de reiniciar. Para voz o Discord especifica si continuó hablando, perdió tu frase o respondió dos veces. Evita publicar tokens o conversaciones ajenas. Los tiempos y el comportamiento real en Windows requieren esta prueba.
 
 ## 0.7 · Identidad e iniciativa
 
@@ -28,8 +55,8 @@ Conecta un bot siguiendo la guía inferior. Guarda las opciones antes de conecta
 | @Aylin silencio | Interrumpe. Puede haber una réplica corta si activaste bromas. Una segunda petición inmediata se respeta sin réplica |
 | @Aylin silencio absoluto | Corta la salida sin réplica. Inhibe la iniciativa durante 90 segundos. Una petición nueva dirigida al bot puede obtener respuesta |
 | @Aylin parar | Retira tu escucha y elimina tu contexto temporal |
-| @Aylin recuerda público me gusta el jazz | Guarda voluntariamente una frase para esa persona, bot y canal, hasta 140 caracteres. Reemplaza la anterior. Puede repetirse en voz alta |
-| @Aylin olvida | Elimina tu nota de ese canal, corta tu escucha y borra tu contexto temporal. Los mensajes publicados en Discord permanecen allí |
+| @Aylin recuerda público me gusta el jazz | Guarda voluntariamente una frase por categoría para esa persona, bot y canal, hasta 140 caracteres. Reemplaza la anterior. Puede repetirse en voz alta |
+| @Aylin olvida | Elimina tus notas de ese canal, corta tu escucha y borra tu contexto temporal. Los mensajes publicados en Discord permanecen allí |
 
 Las notas públicas se guardan como texto local en `companion/discord-notes.sqlite` dentro de la instalación. Se excluyen tras 30 días y se depuran al consultar. No guardes secretos. El comando de borrado del diario de escritorio es independiente. Para no recibir ninguna otra intervención, usa **Salir y cancelar entradas**. Las órdenes habladas requieren transcripción. Si falla, usa el chat o sal del canal.
 

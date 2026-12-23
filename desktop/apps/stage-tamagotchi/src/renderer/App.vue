@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { splitSpeech } from './speech-parts.mjs'
 import { cutoff, expression, social } from '../shared/aylin'
 import type { ArtistrySyncPayload } from '@proj-airi/stage-shared'
 
@@ -463,18 +464,21 @@ onMounted(async () => {
       source.connect(analyser)
       const samples = new Float32Array(1024)
       let loud = 0
+      let closed = false
       const timer = setInterval(() => {
         if (mutedTurn || !localMic.listening || localMic.stream !== stream) { close(); return }
         analyser.getFloatTimeDomainData(samples)
         let sum = 0
         for (const x of samples) sum += x*x
-        loud = Math.sqrt(sum/samples.length) > .12 * 10 ** (-threshold/80) ? loud+1 : 0
+        loud = Math.sqrt(sum/samples.length) > .12 * 10 ** (-threshold/80) ? loud+1 : Math.max(0,loud-2)
         if (loud >= 4) {
           close()
           localStop.onmessage?.call(localStop,new MessageEvent('message',{data:'stop'}))
         }
       },45)
       function close() {
+        if(closed)return
+        closed=true
         clearInterval(timer)
         source.disconnect()
         void audio.close().catch(()=>{})
@@ -510,17 +514,15 @@ onMounted(async () => {
       const turn = phrases.get(context) ?? { buffer: '', spoken: 0 }
       phrases.set(context, turn)
       turn.buffer += piece
-      const sentence = turn.buffer.match(/^[\s\S]{8,}?[.!?…](?=\s|$)/u)
-      if (sentence && !turn.buffer.includes('<think>') && !turn.buffer.includes('```')) {
-        enqueue(sentence[0])
-        turn.spoken += sentence[0].length
-        turn.buffer = turn.buffer.slice(sentence[0].length)
-      }
+      const {pieces,rest}=splitSpeech(turn.buffer)
+      for(const part of pieces)enqueue(part)
+      turn.spoken+=pieces.length
+      turn.buffer=rest
     })
     chatStore.onAssistantMessage(async (_message, text, context) => {
       if (mutedTurn || context.speaks === false || (activeTurn && context.turnId !== activeTurn)) return
       const turn = phrases.get(context)
-      enqueue(turn?.spoken ? turn.buffer : text || '')
+      for(const part of splitSpeech(turn?.spoken ? turn.buffer : text || turn?.buffer || '',true).pieces)enqueue(part)
       phrases.delete(context)
     })
   }

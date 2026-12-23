@@ -1,3 +1,4 @@
+import { task, uniquePiece, review, posture } from './workshop.mjs'
 import { character, compose, encounter, guidanceFor, plan } from './life.mjs'
 import { adapt } from './adapt.mjs'
 import { episodes, readTone, recall, style, toneDelta } from './episodes.mjs'
@@ -23,7 +24,7 @@ export const baseline = {
 }
 export const defaults = {
   nombre: 'Aylin',
-  corteVoz: 0, carácter: character, bromasDiscord: false, iniciativaDiscord: false, ideasPrivadas: false,
+  taller: false, corteVoz: 0, carácter: character, bromasDiscord: false, iniciativaDiscord: false, ideasPrivadas: false,
   iniciativaLibre: false, visionInicio: false, vozNatural: false,
   franqueza: 72, ocurrencias: 48, brevedad: 70,
   leerVoz: false, locutor: 0, velocidad: 103,
@@ -101,6 +102,28 @@ export class Mind {
     this.scene = null
     this.db.exec('CREATE TABLE IF NOT EXISTS reflections(source INTEGER PRIMARY KEY, created INTEGER, thought TEXT)')
     this.db.exec('CREATE TABLE IF NOT EXISTS projects(source INTEGER PRIMARY KEY, topic TEXT, stage TEXT, shared INTEGER)')
+    this.db.exec('CREATE TABLE IF NOT EXISTS workshop(id INTEGER PRIMARY KEY AUTOINCREMENT, created INTEGER, topic TEXT, step INTEGER, body TEXT)')
+  }
+  pieces(){
+    return this.db.prepare('SELECT * FROM workshop ORDER BY id DESC LIMIT 36').all()
+  }
+  project(now=Date.now(),manual=false){
+    return task(this.pieces(),this.c,now,manual)
+  }
+  finish(project,raw,now=Date.now()){
+    if(!project)return ''
+    const rows=this.pieces()
+    const next=task(rows,this.c,now,true)
+    if(!next||next.after!==project.after||next.step!==project.step||next.topic!==project.topic)return ''
+    const body=uniquePiece(raw,rows)
+    if(!body)return ''
+    this.db.prepare('INSERT INTO workshop(created,topic,step,body) VALUES(?,?,?,?)').run(now,next.topic,next.step,body)
+    this.db.exec('DELETE FROM workshop WHERE id NOT IN (SELECT id FROM workshop ORDER BY id DESC LIMIT 36)')
+    return body
+  }
+  clearWorkshop(){
+    this.epoch++
+    this.db.exec('DELETE FROM workshop')
   }
   ideas(){
     return this.db.prepare('SELECT r.*,p.topic,p.stage,p.shared FROM reflections r LEFT JOIN projects p ON p.source=r.source ORDER BY created DESC').all()
@@ -137,7 +160,7 @@ export class Mind {
     this.prune()
   }
   forget(id) {
-    if (id === 'all') this.db.exec('DELETE FROM events')
+    if (id === 'all') this.db.exec('DELETE FROM events; DELETE FROM workshop')
     else if (Number.isSafeInteger(id))
       this.db.prepare('DELETE FROM events WHERE id=?').run(id)
     else throw Error('Identificador inválido')
@@ -231,6 +254,8 @@ export class Mind {
     const life=compose(events,c,now,mood,current,insights,c.diario && c.memoria ? this.ideas() : [])
     insights.stance=life.stance
     return {
+      learning:review(events,c,now),
+      pieces:c.diario && c.memoria && c.taller ? this.pieces() : [],
       life, insights, current,
       mood,
       habits,
@@ -260,6 +285,8 @@ export class Mind {
     const context = c.memoria
       ? {
           rasgos: s.current,
+          creaciónPropia: c.autonomía && /idea|creado|invent|proyecto|taller|interes|pensando|escribiste|cuéntame algo/i.test(text) ? s.pieces.slice(0,3).map(p=>[p.topic,p.body]) : undefined,
+          conexiones: s.learning.links.filter(g=>text.toLowerCase().includes(g.topic)||/recuerdas|aprendiste|cambiado/i.test(text)).slice(0,2).map(g=>[g.topic,g.days,g.anchor]),
           matices: s.life.mixed,
           últimaSeñal: s.life.lastSignal,
           temasDeEsteDíaSemanal: s.life.weekly,
@@ -289,6 +316,7 @@ export class Mind {
     return [
       guidance,
       guidanceFor(text,c,s.life),
+      posture(text,s.learning,c,recent[0]),
       c.memoria && s.current.sociabilidad<c.rasgos.sociabilidad-3 ? 'Has adoptado un estilo reservado. Contesta con sencillez y no fuerces conversación.' :
       c.memoria && s.current.sociabilidad>c.rasgos.sociabilidad+3 ? 'Usa un estilo más familiar. Puedes hacer referencias compartidas si son pertinentes.' : '',
       'El mensaje actual tiene prioridad. Las rutinas son hipótesis sobre conversaciones, nunca pruebas de actividad. Si encaja, conecta con un detalle compartido. No conviertas temas en gustos. Si preguntan por tu evolución explica un cambio respaldado por días distintos, como adaptación simulada. No afirmes sentir ni tener conciencia.',
@@ -298,10 +326,11 @@ export class Mind {
       'Responde al último mensaje en español. Si falta contexto pregunta en vez de inventar. Evita repetir saludos, describir tu configuración o fingir recuerdos.',
       c.franqueza >= 60 ? 'Ten criterio propio. Si discrepas, di por qué; no halagues por rutina.' : 'Da tu opinión con tacto.',
       c.brevedad >= 60 ? 'En charla casual usa una a tres frases. Amplía si lo piden.' : 'Puedes desarrollar tus ideas sin perder el hilo.',
+      s.learning.learned.some(r=>r.rule==='Habla sin bromas.') ? 'Respeta la preferencia de hablar sin bromas hasta que cambie.' : '',
       quiet ? 'El usuario pidió tranquilidad. Responde de forma breve, sin añadir preguntas.' : '',
-      s.life.mixed.tristeza>16 || humorSignal?.delta.humor < 0 ? 'Hace poco te pidieron seriedad. Evita bromas.' :
+      s.learning.learned.some(r=>r.rule==='Habla sin bromas.') || s.life.mixed.tristeza>16 || humorSignal?.delta.humor < 0 ? 'Hace poco te pidieron seriedad. Evita bromas.' :
       !guidance && c.ocurrencias > 0 && Math.random()*130 < c.ocurrencias && !/urgente|dolor|triste|ayuda|problema|en serio|no (me )?(hagas bromas|bromees|te burles)/i.test(text) ? 'Si encaja con el tema puedes hacer una ocurrencia absurda o una broma seca, sin cambiar de asunto.' : 'Prioriza el hilo de la conversación.',
-      !guidance && s.life.mixed.tristeza<16 && (c.memoria ? s.current : c.rasgos).humor > 65 ? 'Usa humor cómplice si viene al caso.' : 'Mantén un tono sencillo.',
+      !guidance && !s.learning.learned.some(r=>r.rule==='Habla sin bromas.') && s.life.mixed.tristeza<16 && (c.memoria ? s.current : c.rasgos).humor > 65 ? 'Usa humor cómplice si viene al caso.' : 'Mantén un tono sencillo.',
       c.memoria && s.mood.frustración > 50 ? 'Habla con calma y evita bromas hostiles.' : c.memoria && s.mood.alegría > 68 ? 'Puedes mostrar entusiasmo.' : '',
       'Ajusta el tono a los rasgos y al ánimo simulados (0–100). No recites números.',
       'Espontaneidad ' +

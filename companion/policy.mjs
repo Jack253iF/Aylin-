@@ -50,3 +50,27 @@ export function freeTurn(text, c, last, now, roll=Math.random()) {
   const invitation=/qué opinas|que opinas|tú qué|ustedes qué|alguien sabe|alguna idea|qué piensan/i.test(text)
   return invitation || (/[?¿]/.test(text)&&roll<(1-c.timidez/100)*.32)
 }
+
+export function publicStyle(history,text) {
+  const recent=history.filter(t=>t.role==='user').slice(-3).map(t=>t.content).concat(text)
+  const preference=[...recent].reverse().find(s=>/sin bromas|en serio|no bromees|puedes bromear|hazme reír|más bromas/i.test(s))
+  if(preference&&/sin bromas|en serio|no bromees/i.test(preference))return ' Habla en serio, sin réplicas juguetonas.'
+  if(/me preocupa|triste|necesito ayuda|tengo miedo/i.test(text))return ' Habla en serio, sin réplicas juguetonas.'
+  if(/te equivocaste|eso es falso|estás segura/i.test(text))return ' Comprueba la última afirmación y admite la incertidumbre.'
+  if(recent.filter(s=>/jaja|\bxd\b|broma/i.test(s)).length>=2)return ' Hay confianza para una broma nueva sobre el hilo de esta charla.'
+  return ''
+}
+
+export function conversationalTurn(text,c,last,now,followUntil,roll=Math.random()){
+  if(!c.libre||/privad[oa]|contrase|secreto|no respondas|no interrumpas|no te metas|no hables|déjame|calla|no quiero hablar/i.test(text))return false
+  if(now<followUntil&&text.length>=3&&/^(sí|si,|no\b|claro|pues|porque|en realidad|yo creo|me parece|y tú|¿?por qué)/i.test(text.trim()))return true
+  if(freeTurn(text,c,last,now,roll))return true
+  if(now-last<90000||text.length<18||c.timidez>70)return false
+  return /por fin|lo conseguí|lo logré|adivinen|tengo una teoría|se me ocurrió|qué raro/i.test(text)&&roll<(100-c.timidez)/160
+}
+
+export function sanitizeQuip(text) {
+  const s=clean(text).replace(/^["«]|["»]$/g,'').trim()
+  if(!s||s.length>90||s.split(/\s+/).length>13||/[?¿@\n\d]|idiota|imbécil|cállate|odio|quiero morir|culpa|necesito que/i.test(s))return ''
+  return s
+}

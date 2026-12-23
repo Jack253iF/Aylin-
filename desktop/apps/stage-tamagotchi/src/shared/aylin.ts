@@ -1,6 +1,7 @@
 import { defineInvokeEventa } from '@moeru/eventa'
 
 export interface AylinConfig {
+  taller: boolean
   corteVoz: number
   carácter: Record<string,number>
   bromasDiscord: boolean
@@ -37,6 +38,12 @@ export interface AylinConfig {
   retención: number
 }
 export interface AylinState {
+  learning: {
+    learned:{name:string,rule:string,source:number}[]
+    errors:{source:number,t:number,topics:string[]}[]
+    links:{topic:string,days:number,anchor:string}[]
+  }
+  pieces:{id:number,created:number,topic:string,step:number,body:string}[]
   life: {
     stance: string
     mixed: Record<string,number>
@@ -85,7 +92,7 @@ export const social = defineInvokeEventa<SocialState, {
   mode?: 'ask' | 'auto' | 'manual'
   text?: string
 }>('eventa:invoke:aylin:social')
-export const presence = defineInvokeEventa<string, { op: 'look' | 'pause' | 'reflect' | 'point' | 'control' | 'inspect' | 'status', goal?: string }>('eventa:invoke:aylin:presence')
+export const presence = defineInvokeEventa<string, { op: 'look' | 'pause' | 'reflect' | 'point' | 'control' | 'inspect' | 'create' | 'clearWorkshop' | 'status', goal?: string }>('eventa:invoke:aylin:presence')
 
 export const expression = defineInvokeEventa<{gesture:string, intensity:number}, {text:string}>('eventa:invoke:aylin:expression')
 export const cutoff = defineInvokeEventa<number>('eventa:invoke:aylin:cutoff')

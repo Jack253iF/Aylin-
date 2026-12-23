@@ -1,7 +1,7 @@
 import { DatabaseSync } from 'node:sqlite'
 import { createHash } from 'node:crypto'
 
-// A participant can deliberately save one public preference in the current channel.
+// A participant can save a public preference and two other explicit public notes.
 // Desktop history and voice transcripts never enter this database.
 export class PublicNotes {
   constructor(path=':memory:') {
@@ -11,6 +11,18 @@ export class PublicNotes {
   scope(bot,channel,user){
     if(![bot,channel,user].every(x=>typeof x==='string'&&/^\d+$/.test(x))) throw Error('Identidad no disponible')
     return createHash('sha256').update([bot,channel,user].join('/')).digest('hex')
+  }
+  slot(scope,kind) {
+    if(!['preferencia','broma','plan'].includes(kind))throw Error('Tipo inválido')
+    return kind==='preferencia'?scope:scope+'-'+kind
+  }
+  profile(scope,now=Date.now()){
+    const profile={}
+    for(const k of ['preferencia','broma','plan']){
+      const value=this.get(this.slot(scope,k),now)
+      if(value)profile[k]=value
+    }
+    return profile
   }
   set(scope,text,now=Date.now()){
     const note=text.normalize('NFC').trim()
@@ -23,6 +35,8 @@ export class PublicNotes {
     this.db.prepare('DELETE FROM notes WHERE expires<=?').run(now)
     return this.db.prepare('SELECT note FROM notes WHERE scope=?').get(scope)?.note
   }
-  forget(scope){this.db.prepare('DELETE FROM notes WHERE scope=?').run(scope)}
+  forget(scope){
+    this.db.prepare('DELETE FROM notes WHERE scope IN (?,?,?)').run(scope,this.slot(scope,'broma'),this.slot(scope,'plan'))
+  }
   close(){this.db.close()}
 }

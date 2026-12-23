@@ -36,16 +36,35 @@ def process(q):
     if q['op'] == 'say':
         if q['epoch'] != epoch:
             return 'Interrumpido'
-        winsound.PlaySound(buf.getvalue(), winsound.SND_MEMORY)
-        return 'Listo'
+        playback.put((q, buf.getvalue()))
+        return None
     buf.seek(0)
     with wave.open(buf,'rb') as wav:
         data=np.frombuffer(wav.readframes(wav.getnframes()),dtype='<i2')
         pcm=np.interp(np.arange(0,len(data),wav.getframerate()/48000),np.arange(len(data)),data).astype('<i2')
         return base64.b64encode(np.repeat(pcm,2)).decode()
 
+# Keep a single inference worker. Playback must not block the next ASR request.
 jobs = queue.Queue()
+playback = queue.Queue()
+output_lock = threading.Lock()
 epoch = 0
+
+def reply(q, result=None, error=None):
+    packet = dict(id=q['id'], result=result) if error is None else dict(id=q['id'], error=str(error)[:180])
+    with output_lock:
+        print(json.dumps(packet), flush=True)
+
+def play():
+    while (job := playback.get()) is not None:
+        q, wave_bytes = job
+        try:
+            if q['epoch'] == epoch:
+                winsound.PlaySound(wave_bytes, winsound.SND_MEMORY)
+            reply(q, 'Listo' if q['epoch'] == epoch else 'Interrumpido')
+        except Exception as exc:
+            reply(q, error=exc)
+
 
 def receive():
     global epoch
@@ -61,11 +80,16 @@ def receive():
             jobs.put(dict(q, epoch=epoch))
     jobs.put(None)
 
+speaker = threading.Thread(target=play, daemon=True)
+speaker.start()
 threading.Thread(target=receive, daemon=True).start()
 while (q := jobs.get()) is not None:
     try:
         cancelled = q['op'] == 'say' and q['epoch'] != epoch
         result = 'Interrumpido' if cancelled else process(q)
-        print(json.dumps(dict(id=q['id'],result=result)),flush=True)
+        if result is not None:
+            reply(q, result)
     except Exception as exc:
-        print(json.dumps(dict(id=q.get('id'),error=str(exc)[:180])),flush=True)
+        reply(q, error=exc)
+playback.put(None)
+speaker.join()

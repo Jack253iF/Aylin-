@@ -607,6 +607,7 @@ chatHookCleanups.push(onBeforeSend(async (_message, context) => {
 
 let expressionTurn: string | undefined
 let pendingExpression: EmotionPayload | undefined
+let secondGesture: ReturnType<typeof setTimeout> | undefined
 let returnToIdle: ReturnType<typeof setTimeout> | undefined
 function receiveExpression(event: Event) {
   const { turn, gesture, intensity } = (event as CustomEvent).detail
@@ -615,11 +616,13 @@ function receiveExpression(event: Event) {
 }
 window.addEventListener('aylin-expression', receiveExpression)
 onUnmounted(() => {
+  clearTimeout(secondGesture)
   clearTimeout(returnToIdle)
   window.removeEventListener('aylin-expression', receiveExpression)
 })
 chatHookCleanups.push(onBeforeMessageComposed(async (_message, context) => {
   if (!holdsVoice(context)) return
+  clearTimeout(secondGesture)
   clearTimeout(returnToIdle)
   expressionTurn = context.turnId
   pendingExpression = undefined
@@ -628,6 +631,7 @@ chatHookCleanups.push(onBeforeMessageComposed(async (_message, context) => {
   window.dispatchEvent(new CustomEvent('aylin-request-expression', { detail: { text: text.slice(0,1000), turn: expressionTurn } }))
 }))
 const expressed = new WeakSet<object>()
+const responseTone = new WeakMap<object,string>()
 chatHookCleanups.push(onTokenLiteral(async (literal, context) => {
   if (holdsVoice(context) && literal.trim() && !expressed.has(context)) {
     expressed.add(context)
@@ -642,6 +646,27 @@ chatHookCleanups.push(onTokenLiteral(async (literal, context) => {
         if (expressionTurn === context.turnId)
           emotionsQueue.enqueue({ name: Emotion.Neutral, intensity: 0.3 })
       }, 1700 + 2600 * pose.intensity)
+    }
+  }
+  if (holdsVoice(context) && expressionTurn===context.turnId && pendingExpression?.intensity && !responseTone.has(context))
+    responseTone.set(context,'')
+  const previous = responseTone.get(context)
+  if (previous !== undefined && previous.length < 220 && previous !== 'done' && pendingExpression && expressionTurn===context.turnId) {
+    const line=(previous+literal).slice(0,220)
+    const gesture=/lo siento|me equivoqué|tienes razón en eso/i.test(line) ? Emotion.Awkward
+      : /[¿?]/.test(line) ? Emotion.Curious
+      : /¡|jaja|me alegra/i.test(line) ? Emotion.Happy : undefined
+    responseTone.set(context,line)
+    if (gesture && gesture!==pendingExpression.name && pendingExpression.name!==Emotion.Sad) {
+      responseTone.set(context,'done')
+      const intensity=pendingExpression.intensity*.72
+      clearTimeout(secondGesture)
+      secondGesture=setTimeout(()=>{
+        if (expressionTurn!==context.turnId) return
+        emotionsQueue.enqueue({name:gesture,intensity})
+        clearTimeout(returnToIdle)
+        returnToIdle=setTimeout(()=>{ if(expressionTurn===context.turnId)emotionsQueue.enqueue({name:Emotion.Neutral,intensity:.25}) },1750)
+      },780)
     }
   }
   if (holdsVoice(context) && !speechMuted.value)

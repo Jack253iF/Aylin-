@@ -45,7 +45,7 @@ export function setupPresence(m: Mind, say: (text: string) => void, connected: (
     const digest = createHash('sha256').update(image.toBitmap()).digest('hex')
     return { image, digest, d, pixels }
   }
-  async function run(op: 'look' | 'reflect' | 'point' | 'control' | 'inspect', manual = false, goal = '', privateIdea = false) {
+  async function run(op: 'look' | 'reflect' | 'point' | 'control' | 'inspect' | 'create', manual = false, goal = '', privateIdea = false) {
     if (locked || paused || connected()) return 'En pausa por privacidad. Comprueba Discord y el bloqueo de pantalla.'
     if (running || m.active) return 'Estoy en otra conversación. Prueba en unos segundos.'
     const c = m.c
@@ -81,6 +81,17 @@ export function setupPresence(m: Mind, say: (text: string) => void, connected: (
       const ask = async (content: string, image?: string) => {
         const r = await api('chat', { model, stream: false, think: false, format: 'json', options: { num_predict: 180, temperature: image ? 0.1 : .65 }, messages: [{ role: 'user', content, ...(image ? { images: [image] } : {}) }] })
         return JSON.parse(r.message.content)
+      }
+      if (op === 'create') {
+        const project=m.project(Date.now(),manual)
+        if(!project)return 'Guarda primero el taller, la autonomía, la memoria y el diario.'
+        const result=await ask(project.prompt)
+        if(!valid()||(!manual&&!eligible({...c,iniciativaLibre:true},m.state().events,Date.now(),last,powerMonitor.getSystemIdleTime())))return 'Taller aplazado.'
+        const piece=m.finish(project,result.frase)
+        if(!piece)return 'El resultado fue repetitivo o incompleto. Vuelve a intentarlo.'
+        last=Date.now()
+        if(!manual&&!privateIdea&&project.step===2){notify(piece);if(c.leerVoz)say(piece)}
+        return manual ? piece : 'Taller actualizado.'
       }
       if (op === 'reflect') {
         if (!c.memoria || !c.diario) return 'Activa memoria y diario para reflexionar.'
@@ -149,7 +160,14 @@ export function setupPresence(m: Mind, say: (text: string) => void, connected: (
       const state=m.state()
       if (eligible({...c,iniciativaLibre:true},state.events,now,last,idle)) {
         const share=c.iniciativaLibre && Math.random()*100<state.life.initiative
-        if ((share || c.ideasPrivadas) && m.nextIdea()) {
+        const idea=m.nextIdea()
+        const task=c.taller ? m.project() : undefined
+        if(task && (!idea || task.step>0 || (state.pieces[0]?.created??0)<(m.reflections()[0]?.created??1))) {
+          status=await run('create',false,'',!share)
+          last=Date.now()
+          return
+        }
+        if ((share || c.ideasPrivadas) && idea) {
           status=await run('reflect',false,'',!share)
           last=Date.now()
           return
@@ -166,6 +184,7 @@ export function setupPresence(m: Mind, say: (text: string) => void, connected: (
   const timer=setInterval(()=>void tick(),30000)
   app.once('before-quit',()=>{clearTimeout(first);clearInterval(timer);cancel();if(shortcut)globalShortcut.unregister('CommandOrControl+Shift+F9')})
   defineInvokeHandler(createContext(ipcMain).context,presence,async q=>{
+    if(q.op==='clearWorkshop'){cancel();m.clearWorkshop();return 'Taller borrado.'}
     if(q.op==='pause'){if(paused){paused=false;last=Date.now();status='Reanudada'}else stop();return status}
     if(q.op==='status')return status
     if(q.op==='inspect')return run('inspect',true)
