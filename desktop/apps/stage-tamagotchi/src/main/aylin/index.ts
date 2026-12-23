@@ -9,7 +9,7 @@ import { join } from 'node:path'
 import { defineInvokeHandler } from '@moeru/eventa'
 import { createContext } from '@moeru/eventa/adapters/electron/main'
 import { app, dialog, ipcMain, session } from 'electron'
-import { aylinForget, aylinRemember, aylinSettings, aylinState } from '../../shared/aylin'
+import { cutoff, expression, aylinForget, aylinRemember, aylinSettings, aylinState } from '../../shared/aylin'
 import { Mind } from './mind.mjs'
 import { lightweight, studio } from './proxy.mjs'
 
@@ -90,6 +90,8 @@ export async function startAylinLocal() {
   const context = createContext(ipcMain).context
   const snapshot = () => ({ config: mind.c, ...mind.state(), reflections: mind.reflections() })
   defineInvokeHandler(context, aylinState, snapshot)
+  defineInvokeHandler(context, cutoff, ()=>mind.c.leerVoz ? mind.c.corteVoz : 0)
+  defineInvokeHandler(context, expression, q=>mind.expression(String(q.text).slice(0,1000)))
   defineInvokeHandler(context, aylinSettings, (p) => { cancelPresence(); if (p.modelo) mind.lastModel = undefined; mind.settings(p); return snapshot() })
   defineInvokeHandler(context, aylinForget, (id) => { cancelPresence(); mind.forget(id); return snapshot() })
   defineInvokeHandler(context, aylinRemember, ({ kind, text }) => {

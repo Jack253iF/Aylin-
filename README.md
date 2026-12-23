@@ -1,8 +1,43 @@
 # Aylin — escritorio local
 
-**Versión 0.6.0 · Windows 10/11 x64 · Español por defecto**
+**Versión 0.7.0 · Windows 10/11 x64 · Español por defecto**
 
 Aylin es una compañera digital personal basada en el escritorio de código abierto de AIRI, conservando su avatar, chat, voz, selector de modelo y ajustes. Esta edición no requiere una cuenta de AIRI, créditos Flux ni suscripción. La generación de texto se realiza mediante Ollama instalado en la misma computadora.
+
+## 0.7 · Identidad e iniciativa
+
+Cierra Aylin desde la bandeja y ejecuta el mismo `Instalar-Aylin.ps1` desde la copia actualizada. La migración conserva preferencias y recuerdos. En **Ajustes → Mente de Aylin** selecciona un modelo de Ollama ya descargado. Si mantienes una conversación antigua, abre un chat nuevo para separar las instrucciones antiguas del historial. La memoria cognitiva se conserva.
+
+### Primera prueba en una RTX 3060 de 12 GB y 16 GB de RAM
+
+1. Elige **Traviesa y directa**. En **Vida interior → Ajustar mi carácter** prueba timidez 15, picardía 85, persistencia 55 e independencia 80. Guarda. Deja apagados el análisis detallado y la observación automática al principio. Usa un solo modelo. Un 8B cuantizado con visión es un candidato si quieres ver la pantalla. Compara Piper y Kokoro por separado.
+2. Conversa sobre un tema concreto. Por ejemplo, «Mañana voy a probar el telescopio». Activa memoria, diario y autonomía. Guarda y pulsa **Retomar un recuerdo**. Consulta la historia y los intereses al actualizar el diario. Las ideas dependen del modelo y del historial. No hay respuestas exactas garantizadas.
+3. Para ver emociones, prueba «Gracias por ayudarme», «Eres pesada» y después «Perdón, me pasé contigo». Abre de nuevo el panel tras cada turno. El estado puede combinar reserva y cercanía. Reactividad controla la intensidad al registrar un evento. Persistencia modifica cuánto dura su efecto. Timidez modera el orgullo exterior y la probabilidad de iniciar un tema. Expresividad regula la intensidad de los gestos compatibles con el avatar. El tono detectado se puede equivocar. Elimina el recuerdo concreto para retirar su influencia. El chat conserva su historial independiente.
+4. **Para que tome la iniciativa**, activa *Retomar temas por mi cuenta durante pausas*. Para que también forme notas sin notificar, activa *Guardar ideas creativas*. Puedes dejar activa solo la segunda opción. Prueba un intervalo de 15 minutos y ajusta las horas de silencio. Deben pasar al menos cinco minutos sin charla y entre 15 segundos y cinco minutos sin actividad de entrada. La iniciativa puede decidir esperar. Se pausa con Discord conectado, al bloquear el PC o con Ctrl+Mayús+F9. Las notificaciones podrían revelar datos privados en pantalla.
+5. Para interrumpir la lectura, usa auriculares, activa la lectura local y el micrófono del chat. En Voz local prueba sensibilidad 45. Cero desactiva el corte por sonido. El detector utiliza el flujo de micrófono ya abierto, sin crear grabaciones. Si hay ruido o eco, reduce la sensibilidad. La lectura puede tardar en detenerse si el motor aún sintetiza. El reconocimiento de tu siguiente frase depende del proveedor configurado.
+
+### Probar con amigos en Discord
+
+Conecta un bot siguiendo la guía inferior. Guarda las opciones antes de conectarlo. Para aplicar cambios durante una llamada vuelve a conectar. El audio y los mensajes viajan por Discord. La transcripción y el modelo se ejecutan localmente. Cada persona elige cómo participar en el chat del canal de voz.
+
+| Mensaje con mención al bot | Efecto |
+|---|---|
+| @Aylin ayuda | Muestra los comandos |
+| @Aylin escuchar | Autoriza transcribir tu voz en esa llamada. Di «Aylin» al preguntar |
+| @Aylin libre | Si el propietario habilitó la charla libre, autoriza intervenciones ocasionales sin decir el nombre. Límite compartido de una cada 45 segundos, con comprobación de pausa |
+| @Aylin silencio | Interrumpe. Puede haber una réplica corta si activaste bromas. Una segunda petición inmediata se respeta sin réplica |
+| @Aylin silencio absoluto | Corta la salida sin réplica. Inhibe la iniciativa durante 90 segundos. Una petición nueva dirigida al bot puede obtener respuesta |
+| @Aylin parar | Retira tu escucha y elimina tu contexto temporal |
+| @Aylin recuerda público me gusta el jazz | Guarda voluntariamente una frase para esa persona, bot y canal, hasta 140 caracteres. Reemplaza la anterior. Puede repetirse en voz alta |
+| @Aylin olvida | Elimina tu nota de ese canal, corta tu escucha y borra tu contexto temporal. Los mensajes publicados en Discord permanecen allí |
+
+Las notas públicas se guardan como texto local en `companion/discord-notes.sqlite` dentro de la instalación. Se excluyen tras 30 días y se depuran al consultar. No guardes secretos. El comando de borrado del diario de escritorio es independiente. Para no recibir ninguna otra intervención, usa **Salir y cancelar entradas**. Las órdenes habladas requieren transcripción. Si falla, usa el chat o sal del canal.
+
+### Control de Windows
+
+Pulsa **Enumerar controles visibles**, cambia a la ventana de destino en cuatro segundos y revisa el permiso. Los nombres pueden contener datos privados. La consulta muestra hasta 35 nombres únicos compatibles. Escribe un nombre o una secuencia como `Preferencias → Mostrar detalles`. La flecha separa hasta cuatro operaciones en la misma ventana. Confirma cada paso. Una casilla cambia su estado actual, incluso si ya estaba marcada. La secuencia se detiene si cambia la ventana, el nombre es ambiguo, se cancela, vence el tiempo o no se puede verificar la acción. Un botón que solo expone la acción de pulsar termina la secuencia. Revisa el resultado antes de repetir. Los pasos previos no se deshacen. Prueba primero con casillas reversibles en una ventana sin información sensible.
+
+El control es manual y acotado. No hay navegación general autónoma por instrucciones de voz. La visión usa el monitor principal con permiso y un modelo compatible. La detección de pequeños cambios puede omitir detalles. Usa **Mirar** para forzar una actualización.
 
 ## 0.6 · Qué probar primero
 

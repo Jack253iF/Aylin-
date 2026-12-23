@@ -1,0 +1,61 @@
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import { readFileSync } from 'node:fs'
+import { stripTypeScriptTypes } from 'node:module'
+import { Mind } from '../desktop/apps/stage-tamagotchi/src/main/aylin/mind.mjs'
+
+test('actual idle loop makes a private note, respects pause and Discord, and later shares a different topic', async t=>{
+  const dir=new URL('../desktop/apps/stage-tamagotchi/src/main/aylin/',import.meta.url)
+  const m=new Mind()
+  let now=new Date(2026,6,1,14).getTime(), connected=false, count=0
+  const said=[]
+  t.mock.method(Date,'now',()=>now)
+  t.mock.method(Math,'random',()=>0)
+  t.mock.method(globalThis,'fetch',async (url,opts)=>{
+    assert.ok(url.startsWith('http://127.0.0.1:11434/api/'))
+    if(url.endsWith('tags'))return Response.json({models:[{name:'local',size:800}]})
+    assert.ok(url.endsWith('chat'))
+    assert.equal(JSON.parse(opts.body).stream,false)
+    return Response.json({message:{content:JSON.stringify({frase:'Idea '+ ++count})}})
+  })
+  // Run production scheduling logic with a deterministic clock and no Electron process.
+  const raw=readFileSync(new URL('presence.ts',dir),'utf8')
+  const code=stripTypeScriptTypes(raw)
+    .replace(/^import .* from ['"](?:electron|@moeru[^'"]+|\.\.\/\.\.\/shared\/aylin)['"];?$/gm,'')
+    .replaceAll('./episodes.mjs',new URL('episodes.mjs',dir).href)
+    .replaceAll('./proxy.mjs',new URL('proxy.mjs',dir).href)
+  const doubles=`
+    export let tick, invoke
+    const app={once(){}},powerMonitor={on(){},getSystemIdleTime:()=>45}
+    const globalShortcut={register:()=>true},Notification={isSupported:()=>false}
+    const setTimeout=()=>0,setInterval=fn=>{tick=fn;return 0}
+    const defineInvokeHandler=(_,__,fn)=>{invoke=fn},createContext=()=>({}),ipcMain={},presence={}
+  `
+  const runtime=await import('data:text/javascript,'+encodeURIComponent(doubles+code))
+  m.settings({autonomía:true,ideasPrivadas:true,intervalo:5,leerVoz:true,modelo:'local'})
+  m.add('El telescopio',{temas:['telescopio']},'charla',now)
+  runtime.setupPresence(m,text=>said.push(text),()=>connected)
+  now+=360000
+  runtime.tick(); await new Promise(resolve=>setImmediate(resolve))
+  assert.equal(m.reflections()[0]?.shared,0)
+  assert.deepEqual(said,[])
+  m.settings({iniciativaLibre:true})
+  m.add('La guitarra',{temas:['guitarra']},'charla',now)
+  now+=360000
+  connected=true
+  runtime.tick(); await new Promise(resolve=>setImmediate(resolve))
+  assert.equal(count,1)
+  connected=false
+  await runtime.invoke({op:'pause'})
+  runtime.tick(); await new Promise(resolve=>setImmediate(resolve))
+  assert.equal(count,1)
+  await runtime.invoke({op:'pause'})
+  now+=360000
+  runtime.tick(); await new Promise(resolve=>setImmediate(resolve))
+  assert.deepEqual(said,['Idea 2'])
+  assert.equal(m.reflections()[0].topic,'guitarra')
+  assert.equal(m.reflections()[0].shared,1)
+  runtime.tick(); await new Promise(resolve=>setImmediate(resolve))
+  assert.equal(count,2)
+  m.db.close()
+})

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { social } from '../shared/aylin'
+import { cutoff, expression, social } from '../shared/aylin'
 import type { ArtistrySyncPayload } from '@proj-airi/stage-shared'
 
 import { defineInvokeHandler } from '@moeru/eventa'
@@ -124,6 +124,22 @@ const windowContext = resolveRendererWindowContext()
 const initialRoutePath = resolveInitialRendererRoutePath(route.path)
 const chatStore = useChatStore()
 const speakLocal = useElectronEventaInvoke(social)
+const readCutoff = useElectronEventaInvoke(cutoff)
+const localMic = useSettingsAudioDevice()
+const readGesture = useElectronEventaInvoke(expression)
+const localStop = new BroadcastChannel('aylin-stop-reading')
+function stopReadingClick(event: Event) {
+  if (event.target instanceof Element && event.target.closest('[data-testid="stop-speaking-button"]')) {
+    localStop.postMessage('stop')
+    localStop.onmessage?.call(localStop,new MessageEvent('message',{data:'stop'}))
+  }
+}
+document.addEventListener('click', stopReadingClick, true)
+function requestGesture(event: Event) {
+  const {text,turn}=(event as CustomEvent).detail
+  void readGesture({text}).then(value=>window.dispatchEvent(new CustomEvent('aylin-expression',{detail:{...value,turn}}))).catch(()=>{})
+}
+window.addEventListener('aylin-request-expression',requestGesture)
 const builtinToolsStore = useTamagotchiBuiltinToolsStore()
 const homeAssistantStore = useTamagotchiHomeAssistantStore()
 const mcpToolsStore = useTamagotchiMcpToolsStore()
@@ -434,7 +450,46 @@ onMounted(async () => {
     let playback = Promise.resolve()
     let generation = 0
     let activeTurn: string | undefined
+    let mutedTurn = false
+    let threshold = 0
+    function watchMic() {
+      const stream = localMic.stream
+      if (!threshold || !localMic.listening || !(stream instanceof MediaStream) || !stream.active || !stream.getAudioTracks().length)
+        return
+      const audio = new AudioContext()
+      const source = audio.createMediaStreamSource(stream)
+      const analyser = audio.createAnalyser()
+      analyser.fftSize = 1024
+      source.connect(analyser)
+      const samples = new Float32Array(1024)
+      let loud = 0
+      const timer = setInterval(() => {
+        if (mutedTurn || !localMic.listening || localMic.stream !== stream) { close(); return }
+        analyser.getFloatTimeDomainData(samples)
+        let sum = 0
+        for (const x of samples) sum += x*x
+        loud = Math.sqrt(sum/samples.length) > .12 * 10 ** (-threshold/80) ? loud+1 : 0
+        if (loud >= 4) {
+          close()
+          localStop.onmessage?.call(localStop,new MessageEvent('message',{data:'stop'}))
+        }
+      },45)
+      function close() {
+        clearInterval(timer)
+        source.disconnect()
+        void audio.close().catch(()=>{})
+      }
+      return close
+    }
+    localStop.onmessage = () => {
+      mutedTurn = true
+      generation++
+      void speakLocal({ op:'interrupt' }).catch(()=>{})
+    }
     chatStore.onBeforeMessageComposed(async (_message, context) => {
+      if (context.speaks === false) return
+      mutedTurn = false
+      void readCutoff().then(n=>{ threshold=n }).catch(()=>{threshold=0})
       activeTurn = context.turnId
       generation++
       void speakLocal({ op: 'interrupt' }).catch(() => {})
@@ -442,10 +497,16 @@ onMounted(async () => {
     function enqueue(text: string) {
       const ticket = generation
       if (!text.trim()) return
-      playback = playback.then(async () => { if (ticket === generation) await speakLocal({ op: 'read', text }) }).catch(() => {})
+      playback = playback.then(async () => {
+        if (ticket !== generation) return
+        let close: (()=>void) | undefined
+        try { close=watchMic() } catch { /* Audio unavailable. Keep manual interruption. */ }
+        try { await speakLocal({ op: 'read', text }) }
+        finally { close?.() }
+      }).catch(() => {})
     }
     chatStore.onTokenLiteral(async (piece, context) => {
-      if (activeTurn && context.turnId !== activeTurn) return
+      if (mutedTurn || context.speaks === false || (activeTurn && context.turnId !== activeTurn)) return
       const turn = phrases.get(context) ?? { buffer: '', spoken: 0 }
       phrases.set(context, turn)
       turn.buffer += piece
@@ -457,7 +518,7 @@ onMounted(async () => {
       }
     })
     chatStore.onAssistantMessage(async (_message, text, context) => {
-      if (activeTurn && context.turnId !== activeTurn) return
+      if (mutedTurn || context.speaks === false || (activeTurn && context.turnId !== activeTurn)) return
       const turn = phrases.get(context)
       enqueue(turn?.spoken ? turn.buffer : text || '')
       phrases.delete(context)
@@ -478,6 +539,9 @@ watch(themeColorsHueDynamic, () => {
 }, { immediate: true })
 
 onUnmounted(() => {
+  localStop.close()
+  document.removeEventListener('click',stopReadingClick,true)
+  window.removeEventListener('aylin-request-expression',requestGesture)
   stopIOTraceHubBridge()
   stopModelAssetStatus()
   stopLeadershipListener?.()

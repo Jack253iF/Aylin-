@@ -605,18 +605,44 @@ chatHookCleanups.push(onBeforeSend(async (_message, context) => {
     currentMotion.value = { group: EmotionThinkMotionName }
 }))
 
+let expressionTurn: string | undefined
+let pendingExpression: EmotionPayload | undefined
+let returnToIdle: ReturnType<typeof setTimeout> | undefined
+function receiveExpression(event: Event) {
+  const { turn, gesture, intensity } = (event as CustomEvent).detail
+  if (turn === expressionTurn && Object.values(Emotion).includes(gesture))
+    pendingExpression = { name: gesture, intensity }
+}
+window.addEventListener('aylin-expression', receiveExpression)
+onUnmounted(() => {
+  clearTimeout(returnToIdle)
+  window.removeEventListener('aylin-expression', receiveExpression)
+})
+chatHookCleanups.push(onBeforeMessageComposed(async (_message, context) => {
+  if (!holdsVoice(context)) return
+  clearTimeout(returnToIdle)
+  expressionTurn = context.turnId
+  pendingExpression = undefined
+  const content = context.message.content
+  const text = typeof content === 'string' ? content : Array.isArray(content) ? content.map(p => 'text' in p ? p.text : '').join(' ') : ''
+  window.dispatchEvent(new CustomEvent('aylin-request-expression', { detail: { text: text.slice(0,1000), turn: expressionTurn } }))
+}))
 const expressed = new WeakSet<object>()
 chatHookCleanups.push(onTokenLiteral(async (literal, context) => {
   if (holdsVoice(context) && literal.trim() && !expressed.has(context)) {
     expressed.add(context)
     const input = typeof context.message.content === 'string' ? context.message.content.toLowerCase() : ''
-    const name = /ya estoy bien|lo logré|por fin funciona/.test(input) ? Emotion.Happy
-      : /estoy triste|me preocupa|tengo miedo|me siento mal/.test(input) ? Emotion.Sad
-      : /te equivocaste|no inventes|en serio|sin bromas/.test(input) ? Emotion.Think
-      : /jaja|xd\b|genial|gracias/.test(input) ? Emotion.Happy
+    const fallback = /ya estoy bien|lo logré|por fin funciona|jaja|gracias/.test(input) ? Emotion.Happy
+      : /estoy triste|me preocupa|tengo miedo/.test(input) ? Emotion.Sad
       : input.includes('?') ? Emotion.Curious : Emotion.Neutral
-    if (name !== Emotion.Neutral)
-      emotionsQueue.enqueue({ name, intensity: name === Emotion.Sad ? 0.35 : 0.65 })
+    const pose = pendingExpression ?? { name: fallback, intensity: 0.45 }
+    if (pose.intensity > 0 && pose.name !== Emotion.Neutral) {
+      emotionsQueue.enqueue(pose)
+      returnToIdle = setTimeout(() => {
+        if (expressionTurn === context.turnId)
+          emotionsQueue.enqueue({ name: Emotion.Neutral, intensity: 0.3 })
+      }, 1700 + 2600 * pose.intensity)
+    }
   }
   if (holdsVoice(context) && !speechMuted.value)
     await voice.getSpeech(context)?.write(literal)

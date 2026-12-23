@@ -55,7 +55,7 @@ export function setupSocial(mind: Mind) {
     if (!child && ['state', 'off', 'leave', 'interrupt'].includes(q.op)) return state
     const proc = child ?? start()
     const c = mind.c
-    const settings = { modelo: c.modelo, rasgos: { humor: c.rasgos.humor }, franqueza: c.franqueza, ocurrencias: c.ocurrencias, velocidad: c.velocidad, locutor: c.locutor, natural: c.vozNatural }
+    const settings = { bromas:c.bromasDiscord, libre:c.iniciativaDiscord, timidez:c.carácter.timidez, picardía:c.carácter.picardía, rebeldía:c.carácter.rebeldía, independencia:c.carácter.independencia, modelo: c.modelo, rasgos: { humor: c.rasgos.humor }, franqueza: c.franqueza, ocurrencias: c.ocurrencias, velocidad: c.velocidad, locutor: c.locutor, natural: c.vozNatural }
     const key = ++id
     const speaking = q.op === 'read' || q.op === 'test'
     const payload = { id: key, settings, op: speaking ? 'say' : q.op, token: q.op === 'login' ? q.token : undefined, channel: q.channel, mode: q.mode, text: q.op === 'test' ? '¡Hola! Soy Aylin. A ver, ¿qué te parece cómo sueno ahora?' : q.text?.slice(0, 1200) }

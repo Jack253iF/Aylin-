@@ -1,6 +1,11 @@
 import { defineInvokeEventa } from '@moeru/eventa'
 
 export interface AylinConfig {
+  corteVoz: number
+  carácter: Record<string,number>
+  bromasDiscord: boolean
+  iniciativaDiscord: boolean
+  ideasPrivadas: boolean
   iniciativaLibre: boolean
   visionInicio: boolean
   vozNatural: boolean
@@ -32,6 +37,19 @@ export interface AylinConfig {
   retención: number
 }
 export interface AylinState {
+  life: {
+    stance: string
+    mixed: Record<string,number>
+    bold: number
+    gesture: string
+    initiative: number
+    latest: number
+    lastSignal: string
+    weekly: {name:string,days:number}[]
+    projects: {name:string,stage:string,days:number}[]
+    journal: {source:number,t:number,count:number,summary:string}[]
+    open: {name:string,t:number}[]
+  }
   insights: {
     stance: string
     preferences: string[]
@@ -40,7 +58,7 @@ export interface AylinState {
     arcs: { topic: string, first: number, last: number, days: number, source: number }[]
   }
   episodes: { start: number, count: number, summary: string, topics: string[], tone: string }[]
-  reflections: { source: number, created: number, thought: string }[]
+  reflections: { source: number, created: number, thought: string, topic?: string, stage?: string, shared?: number }[]
   config: AylinConfig
   current: Record<string, number>
   mood: Record<string, number>
@@ -67,4 +85,7 @@ export const social = defineInvokeEventa<SocialState, {
   mode?: 'ask' | 'auto' | 'manual'
   text?: string
 }>('eventa:invoke:aylin:social')
-export const presence = defineInvokeEventa<string, { op: 'look' | 'pause' | 'reflect' | 'point' | 'control' | 'status', goal?: string }>('eventa:invoke:aylin:presence')
+export const presence = defineInvokeEventa<string, { op: 'look' | 'pause' | 'reflect' | 'point' | 'control' | 'inspect' | 'status', goal?: string }>('eventa:invoke:aylin:presence')
+
+export const expression = defineInvokeEventa<{gesture:string, intensity:number}, {text:string}>('eventa:invoke:aylin:expression')
+export const cutoff = defineInvokeEventa<number>('eventa:invoke:aylin:cutoff')

@@ -14,9 +14,9 @@ const router = useRouter()
 const observe = useElectronEventaInvoke(presence)
 const goal = ref('')
 const result = ref('')
-async function sense(op: 'look' | 'reflect' | 'point' | 'control' | 'pause' | 'status') {
-  result.value = op === 'look' || op === 'point' || op === 'control' ? 'Cambia a la ventana que quieres mostrar en 4 segundos.' : 'Un momento…'
-  try { result.value = await observe({ op, goal: goal.value }) }
+async function sense(op: 'look' | 'reflect' | 'point' | 'control' | 'inspect' | 'pause' | 'status') {
+  result.value = op === 'look' || op === 'point' || op === 'control' || op === 'inspect' ? 'Cambia a la ventana que quieres mostrar en 4 segundos.' : 'Un momento…'
+  try { result.value = await observe({ op, goal: op === "inspect" ? "" : goal.value }) }
   catch (e) { result.value = String(e) }
 }
 const read = useElectronEventaInvoke(aylinState)
@@ -56,7 +56,7 @@ async function save() {
   saving.value = true
   try {
     result.value = ''
-    if (state.value.config.iniciativaLibre) state.value.config.autonomía = true
+    if (state.value.config.iniciativaLibre || state.value.config.ideasPrivadas) state.value.config.autonomía = true
     state.value = await write(JSON.parse(JSON.stringify(state.value.config)))
     status.value = 'Configuración guardada en tu PC.'
   }
@@ -124,6 +124,7 @@ function preset(playful: boolean) {
   const c = state.value?.config
   if (!c) return
   Object.assign(c, playful ? { franqueza: 84, ocurrencias: 78, espontaneidad: 74, brevedad: 74, filosófica: true, autonomía: true } : { franqueza: 62, ocurrencias: 12, espontaneidad: 24, brevedad: 65, autonomía: false })
+  Object.assign(c.carácter, playful ? { timidez: 12, orgullo: 68, rebeldía: 82, picardía: 90, imaginación: 85, sarcasmo: 68 } : { timidez: 65, orgullo: 32, rebeldía: 20, picardía: 32, imaginación: 64, sarcasmo: 15 })
   Object.assign(c.rasgos, playful ? { humor: 85, iniciativa: 74, escepticismo: 65 } : { humor: 38, iniciativa: 36, escepticismo: 55 })
 }
 onMounted(async () => { await refresh(); await action('state'); await scan() })
@@ -146,9 +147,44 @@ onMounted(async () => { await refresh(); await action('state'); await scan() })
         </div>
         <p class="text-sm">Activo en el chat · {{ brain.activeModel || 'Sin elegir' }}</p>
       </section>
+      <section class="flex flex-col gap-3 rounded-xl bg-neutral-500/5 p-4">
+        <h3 class="font-semibold">Vida interior · {{ state.life.stance }}</h3>
+        <p class="text-sm">Simulación local · Iniciativa {{ state.life.initiative }} · Atrevimiento {{ state.life.bold }} · Última señal {{ state.life.lastSignal || 'sin señales claras' }}</p>
+        <div class="grid grid-cols-2 gap-3">
+          <label v-for="(level, name) in state.life.mixed" :key="name" class="flex flex-col capitalize">
+            {{ name }} · {{ level }}
+            <progress class="w-full" max="100" :value="level" />
+          </label>
+        </div>
+        <details>
+          <summary class="cursor-pointer font-semibold">Ajustar mi carácter</summary>
+          <p class="text-sm">La timidez reduce la iniciativa y la expresión del orgullo. Persistencia regula cuánto dura el malestar. Ritmo varía la energía según la hora.</p>
+          <label v-for="(_, key) in state.config.carácter" :key="key" class="my-2 flex flex-col capitalize">
+            {{ key }} · {{ state.config.carácter[key] }}
+            <input v-model.number="state.config.carácter[key]" type="range" min="0" max="100">
+          </label>
+          <Button label="Guardar carácter" @click="save" />
+        </details>
+        <details>
+          <summary class="cursor-pointer font-semibold">Mis intereses y planes</summary>
+          <p v-if="!state.life.projects.length">Activa autonomía y diario para formar proyectos creativos a partir de las conversaciones.</p>
+          <p v-for="item in state.life.projects" :key="item.name">{{ item.stage }} · {{ item.name }} ({{ item.days }} días)</p>
+          <p v-for="item in state.life.weekly" :key="item.name">Este día de la semana · {{ item.name }} en {{ item.days }} ocasiones</p>
+          <p v-for="item in state.life.open" :key="item.name">Pendiente de confirmar · {{ item.name }}</p>
+        </details>
+        <details>
+          <summary class="cursor-pointer font-semibold">Momentos destacados por día</summary>
+          <article v-for="entry in state.life.journal" :key="entry.source" class="my-2">
+            <strong>{{ new Date(entry.t).toLocaleDateString('es') }} · {{ entry.count }} turnos</strong>
+            <p>{{ entry.summary }}</p>
+          </article>
+        </details>
+      </section>
       <p v-if="alert" role="status" class="text-sm">{{ alert }}</p>
       <section class="flex flex-col gap-3 rounded-xl bg-neutral-500/5 p-4">
         <h3 class="font-semibold">Iniciativa y percepción</h3>
+        <label><input v-model="state.config.ideasPrivadas" type="checkbox"> Guardar ideas creativas en las pausas aunque no intervenga</label>
+        <small>Sin avisos para ideas privadas. Requiere memoria y diario. Usa el mismo Ollama y respeta el horario de silencio.</small>
         <label><input v-model="state.config.iniciativaLibre" type="checkbox"> Retomar temas por mi cuenta durante pausas</label>
         <p class="text-sm">Necesita memoria y diario. Las notificaciones pueden mostrar recuerdos personales. Si activas la voz, también los leeré.</p>
         <label>Intervalo mínimo · {{ state.config.intervalo }} minutos
@@ -165,26 +201,27 @@ onMounted(async () => { await refresh(); await action('state'); await scan() })
           <Button label="Mirar en 4 segundos" @click="sense('look')" />
           <Button label="Retomar un recuerdo" @click="sense('reflect')" />
         </div>
+        <Button label="Windows · Enumerar controles visibles en 4 s" @click="sense('inspect')" />
         <input v-model="goal" placeholder="Elemento que quieres señalar, por ejemplo la lupa" class="rounded-lg bg-neutral-500/10 p-2">
         <Button label="Windows · Activar por nombre exacto en 4 s" :disabled="!goal.trim()" @click="sense('control')" />
-        <p>Escribe el nombre de un control visible y cambia a la ventana destino. Comprueba la aplicación y la acción antes de aceptar.</p>
+        <p>Escribe un control o hasta cuatro separados por →. Cambia a la ventana destino. Cada paso pide permiso y la secuencia se detiene si no se puede verificar. Comprueba la aplicación y la acción antes de aceptar.</p>
         <Button label="Señalar en 4 segundos y consultar antes del clic" :disabled="!goal.trim()" @click="sense('point')" />
         <Button label="Abrir controles avanzados del PC" @click="router.push('/settings/modules/mcp')" />
-        <p role="status">{{ result || status }}</p>
+        <p class="whitespace-pre-line" role="status">{{ result || status }}</p>
       </section>
       <details class="rounded-xl bg-neutral-500/5 p-4">
         <summary class="cursor-pointer font-semibold">Qué he aprendido · {{ state.insights.stance }}</summary>
         <p>Patrones de charla en 28 días. Se necesitan tres días distintos y una aparición en los últimos diez.</p>
         <p v-for="r in state.insights.routines" :key="r.topic+r.period">{{ r.active ? '●' : '○' }} {{ r.topic }} · {{ r.period }} · {{ r.days }} días ({{ r.recent }} esta última semana)</p>
         <p v-for="v in state.insights.preferences" :key="v">Dijiste «{{ v }}»</p>
-        <p v-for="v in state.insights.changes" :key="v.trait">{{ v.trait }} {{ v.shift > 0 ? '+' : '' }}{{ v.shift }} por señales de {{ v.days }} días</p>
+        <p v-for="(v,i) in state.insights.changes" :key="i">{{ v.trait }} {{ v.shift > 0 ? '+' : '' }}{{ v.shift }} por señales de {{ v.days }} días</p>
         <p v-for="a in state.insights.arcs" :key="a.topic">{{ a.topic }} · {{ new Date(a.first).toLocaleDateString('es') }} → {{ new Date(a.last).toLocaleDateString('es') }} · {{ a.days }} días</p>
       </details>
       <details>
         <summary class="cursor-pointer font-semibold">Historia compartida · {{ state.episodes.length }} episodios recientes</summary>
         <Button label="Actualizar diario" @click="refresh" />
         <div v-for="r in state.reflections" :key="r.source" class="my-3 text-sm">
-          <strong>Idea de Aylin · {{ new Date(r.created).toLocaleString('es') }}</strong>
+          <strong>{{ r.shared === 0 ? 'Nota privada' : 'Idea' }} · {{ r.stage }} {{ r.topic }} · {{ new Date(r.created).toLocaleString('es') }}</strong>
           <p>{{ r.thought }}</p>
         </div>
         <article v-for="e in state.episodes" :key="e.start" class="my-3 rounded-lg bg-neutral-500/10 p-3">
@@ -195,6 +232,10 @@ onMounted(async () => { await refresh(); await action('state'); await scan() })
       </details>
       <details class="rounded-xl bg-neutral-500/5 p-4">
         <summary class="cursor-pointer font-semibold">Voz local · Kokoro y Piper</summary>
+        <label class="my-2 flex flex-col">Interrumpir al oír mi micrófono · {{ state.config.corteVoz || 'apagado' }}
+          <input v-model.number="state.config.corteVoz" type="range" min="0" max="100">
+        </label>
+        <p>Usa auriculares y activa el micrófono del chat. Empieza con 45 y sube la sensibilidad si no corta la lectura. El ruido también puede interrumpir.</p>
         <div class="mt-3 flex flex-col gap-3">
           <label><input v-model="state.config.leerVoz" type="checkbox"> Leer respuestas en voz alta</label>
           <p class="text-sm">Desactiva la voz anterior para evitar que hablen dos voces. Guarda antes de probar.</p>
@@ -210,6 +251,10 @@ onMounted(async () => { await refresh(); await action('state'); await scan() })
       </details>
       <details class="rounded-xl bg-neutral-500/5 p-4">
         <summary class="cursor-pointer font-semibold">Discord · {{ discord?.status || 'Sin conexión' }}</summary>
+        <label class="block"><input v-model="state.config.bromasDiscord" type="checkbox"> Réplica juguetona ocasional al pedir silencio</label>
+        <label class="block"><input v-model="state.config.iniciativaDiscord" type="checkbox"> Permitir charla libre con participantes que la soliciten</label>
+        <p>Guarda antes de conectar. Cada participante puede usar @Aylin libre para conversar sin decir su nombre. @Aylin silencio absoluto corta la voz sin réplica. @Aylin parar retira la escucha.</p>
+        <Button label="Guardar opciones" @click="save" />
         <div class="mt-3 flex flex-col gap-3">
           <p>Usa un bot propio. El audio de la llamada pasa por Discord. Tus recuerdos privados quedan fuera de la conversación.</p>
           <Button label="1 · Abrir portal de Discord" @click="action('setup')" />

@@ -61,3 +61,13 @@ export function eligible(c,events,now,last,idle){
   if(events.some(e=>now-e.t<3600000&&['silencio','apoyo'].includes(e.tone)))return false
   return !events.some(e=>now-e.t<300000&&e.kind==='charla')
 }
+
+// Ignore minor changes only for background descriptions. Click checks remain exact.
+export function smallChange(a,b) {
+  if (!a.length || a.length!==b.length) return false
+  let different=0
+  for(let i=0;i<a.length;i+=4){
+    if(Math.abs(a[i]-b[i])+Math.abs(a[i+1]-b[i+1])+Math.abs(a[i+2]-b[i+2])>45) different++
+  }
+  return different*4/a.length<.025
+}

@@ -7,7 +7,9 @@ export class Mind {
   epoch: number
   lastModel?: string
   scene: { text: string, until: number } | null
-  reflect(id: number, text: string): void
+  nextIdea(): {source:number,topic:string,stage:string,context:object} | undefined
+  reflect(id: number, text: string, t?:number, project?:object, shared?:boolean): void
+  expression(text:string): {gesture:string, intensity:number}
   reflections(): AylinState['reflections']
   c: AylinConfig
   state(): Omit<AylinState, 'config' | 'reflections'>
