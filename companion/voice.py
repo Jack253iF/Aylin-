@@ -1,4 +1,5 @@
 """One resident CPU voice, lazy recognition. Only JSON messages on standard I/O."""
+import threading, queue, winsound
 import sys, os, json, base64, io, wave
 from pathlib import Path
 os.environ.update(HF_HUB_OFFLINE='1', OMP_NUM_THREADS='2', OPENBLAS_NUM_THREADS='1')
@@ -33,7 +34,8 @@ def process(q):
         with wave.open(buf, 'wb') as wav:
             voice.synthesize_wav(q['text'], wav, syn_config=cfg)
     if q['op'] == 'say':
-        import winsound
+        if q['epoch'] != epoch:
+            return 'Interrumpido'
         winsound.PlaySound(buf.getvalue(), winsound.SND_MEMORY)
         return 'Listo'
     buf.seek(0)
@@ -42,9 +44,28 @@ def process(q):
         pcm=np.interp(np.arange(0,len(data),wav.getframerate()/48000),np.arange(len(data)),data).astype('<i2')
         return base64.b64encode(np.repeat(pcm,2)).decode()
 
-for line in sys.stdin:
+jobs = queue.Queue()
+epoch = 0
+
+def receive():
+    global epoch
+    for line in sys.stdin:
+        q = json.loads(line)
+        if q['op'] == 'interrupt':
+            epoch += 1
+            try:
+                winsound.PlaySound(None, 0)
+            except RuntimeError:
+                pass
+        else:
+            jobs.put(dict(q, epoch=epoch))
+    jobs.put(None)
+
+threading.Thread(target=receive, daemon=True).start()
+while (q := jobs.get()) is not None:
     try:
-        q=json.loads(line)
-        print(json.dumps(dict(id=q['id'],result=process(q))),flush=True)
+        cancelled = q['op'] == 'say' and q['epoch'] != epoch
+        result = 'Interrumpido' if cancelled else process(q)
+        print(json.dumps(dict(id=q['id'],result=result)),flush=True)
     except Exception as exc:
         print(json.dumps(dict(id=q.get('id'),error=str(exc)[:180])),flush=True)

@@ -2,9 +2,9 @@ import { spawn } from 'node:child_process'
 import { createInterface } from 'node:readline'
 import { Readable } from 'node:stream'
 import { join } from 'node:path'
-import { clean, decide, local, socialPrompt } from './policy.mjs'
+import { stopRequest, cadence, phrases, clean, decide, local, socialPrompt } from './policy.mjs'
 const send = data => process.stdout.write(JSON.stringify(data)+'\n')
-let worker, seq=0, client, conn, player, selected, owner, voice, settings, mode, generation=0, busy=false, status='Sin conexión', ticket=''
+let outputTurn=0, speechEpoch=0, worker, seq=0, client, conn, player, selected, owner, voice, settings, mode, generation=0, busy=false, status='Sin conexión', ticket=''
 const pending=new Map(), consent=new Set(), histories=new Map()
 function audio(op,data) {
   if(!worker){
@@ -19,7 +19,7 @@ function audio(op,data) {
   return new Promise((resolve,reject)=>{
     const timer=setTimeout(()=>{pending.delete(id);reject(Error('La voz tardó demasiado.'));worker?.kill()},60000)
     pending.set(id,{resolve:v=>{clearTimeout(timer);resolve(v)},reject:e=>{clearTimeout(timer);reject(e)}})
-    worker.stdin.write(JSON.stringify({id,op,natural:settings.natural,speed:settings.velocidad,speaker:settings.locutor,...data})+'\n')
+    worker.stdin.write(JSON.stringify({id,op,natural:settings.natural,speed:cadence(data.text || "",settings.velocidad),speaker:settings.locutor,...data})+'\n')
   })
 }
 function leave(){
@@ -28,7 +28,7 @@ function leave(){
   status=client?'Fuera de la llamada':'Sin conexión'
 }
 function disconnect(){leave();client?.destroy();client=null;selected=null;status='Sin conexión'}
-async function response(text,user){
+async function response(text,user,requireConsent=false){
   const model=settings.modelo
   const get=async(path,init={})=>{
     const r=await fetch('http://127.0.0.1:11434/api/'+path,{redirect:'error',signal:AbortSignal.timeout(45000),...init})
@@ -39,16 +39,17 @@ async function response(text,user){
   const epoch=generation, history=histories.get(user)||[], turn={role:'user',content:text.slice(0,900)}
   const result=await get('chat',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({model,stream:false,think:false,options:{num_predict:130},messages:[{role:'system',content:socialPrompt(settings)},...history,turn]})})
   const answer=clean(result.message.content)
-  if(answer&&epoch===generation&&selected?.members.has(user))histories.set(user,[...history,turn,{role:'assistant',content:answer}].slice(-6))
+  if(answer&&epoch===generation&&selected?.members.has(user)&&(!requireConsent||consent.has(user)))histories.set(user,[...history,turn,{role:'assistant',content:answer}].slice(-6))
   return answer
 }
-async function speak(text,g){
+async function speak(text,g,user){
+  const turn=outputTurn
   const pcm=await audio('pcm',{text})
-  if(g!==generation||!conn)return
+  if(g!==generation||!conn||turn!==outputTurn||(user&&!consent.has(user)))return
   player.play(voice.createAudioResource(Readable.from([Buffer.from(pcm,'base64')]),{inputType:voice.StreamType.Raw}))
 }
 async function listen(user,g){
-  if(!consent.has(user)||busy||player?.state.status!=='idle'||!conn)return
+  if(!consent.has(user)||busy||!player||!conn||g!==generation)return
   if(conn.receiver.subscriptions.has(user))return
   const stream=conn.receiver.subscribe(user,{end:{behavior:voice.EndBehaviorType.AfterSilence,duration:650}})
   const Opus=(await import('opusscript')).default
@@ -67,8 +68,11 @@ async function listen(user,g){
   try{
     const text=await audio('hear',{audio:Buffer.concat(chunks).toString('base64')})
     if(g!==generation||!consent.has(user)||!/(aylin|ailin|aylín|ailín|eileen|a[iy]len)/i.test(text))return
-    const answer=await response(text,user)
-    if(answer&&g===generation&&consent.has(user))await speak(answer,g)
+    outputTurn++
+    player?.stop(true)
+    if (stopRequest(text)) return
+    const answer=await response(text,user,true)
+    if(answer&&g===generation&&consent.has(user))await speak(answer,g,user)
   }finally{busy=false}
 }
 function fail(){status='Falló el audio o el modelo. Comprueba la voz, el modelo y los permisos de Discord.'}
@@ -85,7 +89,7 @@ async function enter(){
     player=voice.createAudioPlayer();player.on('error',fail);c.subscribe(player)
     c.receiver.speaking.on('start',id=>{if(g===generation)void listen(id,g).catch(fail)})
     status='En '+ch.name
-    await ch.send({content:'Soy Aylin, un bot de voz. Para conversar, escribe @Aylin escuchar mencionándome y luego di «Aylin». Transcribo tu voz en el PC local. Usa @Aylin parar para retirarte. No guardo audio.',allowedMentions:{parse:[]}})
+    await ch.send({content:'Soy Aylin, un bot de voz. Para conversar, escribe @Aylin escuchar mencionándome y luego di «Aylin». Transcribo tu voz en el PC local. Usa @Aylin silencio para cortar la voz y @Aylin parar para retirarte. No guardo audio.',allowedMentions:{parse:[]}})
     if(g===generation)await speak('¡Hola! Soy Aylin, el bot de voz. Les dejé en el chat cómo hablar conmigo.',g)
   }catch{if(g===generation){leave();fail()}}
 }
@@ -116,7 +120,8 @@ async function login(token){
     if(client!==bot||msg.author.bot||!conn||msg.channelId!==selected?.id||!msg.mentions.users.has(bot.user.id)||!selected.members.has(msg.author.id))return
     const text=msg.content.replace(/<@!?\d+>/g,'').trim(),user=msg.author.id,g=generation
     try{
-      if(/^parar$/i.test(text)){consent.delete(user);histories.delete(user);return await msg.reply('Dejé de escuchar tu voz.')}
+      if(/^silencio$/i.test(text)){outputTurn++;player?.stop(true);return}
+      if(/^parar$/i.test(text)){conn.receiver.subscriptions.get(user)?.destroy();consent.delete(user);histories.delete(user);return await msg.reply('Dejé de escuchar tu voz.')}
       if(/^escuchar$/i.test(text)){consent.add(user);return await msg.reply('Listo. Di «Aylin» antes de tu pregunta.')}
       if(!text||busy)return
       busy=true
@@ -134,13 +139,20 @@ function snapshot(){
   return {status,joined:!!conn,selected:selected?.id||'',bot:client?.user?.id||'',channels:client?.isReady()?Array.from(client.channels.cache.values()).filter(c=>c.type===2&&c.joinable&&c.speakable&&c.permissionsFor(client.user)?.has('SendMessages')).map(c=>({id:c.id,name:c.guild.name+' / '+c.name})):[]}
 }
 async function run(q){
-  if(q.settings)settings=q.settings
+  if(q.settings)settings={...settings,...q.settings}
   switch(q.op){
+    case 'interrupt':
+      speechEpoch++
+      worker?.stdin.write(JSON.stringify({op:'interrupt'})+'\n')
+      break
     case 'say': {
+      const epoch=speechEpoch
       const text=clean(q.text)
       if(!text)return ''
-      const parts=text.match(/[^.!?…]+[.!?…]+|[^.!?…]+$/gu)||[text]
-      for(const piece of parts)if(piece.trim())await audio('say',{text:piece.trim()})
+      for (const piece of phrases(text)) {
+        if(epoch!==speechEpoch)break
+        await audio('say',{text:piece})
+      }
       return 'Listo'
     }
     case 'login':await login(q.token);break

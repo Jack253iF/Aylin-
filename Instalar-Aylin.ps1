@@ -51,7 +51,7 @@ Copy-Item -Path (Join-Path $built '*') -Destination $install -Recurse -Force
 $exe = Join-Path $install 'Aylin.exe'
 $moduleDir = Join-Path $install 'companion'
 New-Item -ItemType Directory -Force -Path $moduleDir | Out-Null
-foreach ($file in @('bridge.mjs','policy.mjs','package.json','package-lock.json','voice.py','install.py')) {
+foreach ($file in @('bridge.mjs','policy.mjs','package.json','package-lock.json','voice.py','controls.ps1','install.py')) {
   Copy-Item -LiteralPath (Join-Path $root "companion\$file") -Destination $moduleDir -Force
 }
 Push-Location $moduleDir

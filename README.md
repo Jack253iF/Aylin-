@@ -1,8 +1,18 @@
 # Aylin — escritorio local
 
-**Versión 0.5.0 · Windows 10/11 x64 · Español por defecto**
+**Versión 0.6.0 · Windows 10/11 x64 · Español por defecto**
 
 Aylin es una compañera digital personal basada en el escritorio de código abierto de AIRI, conservando su avatar, chat, voz, selector de modelo y ajustes. Esta edición no requiere una cuenta de AIRI, créditos Flux ni suscripción. La generación de texto se realiza mediante Ollama instalado en la misma computadora.
+
+## 0.6 · Qué probar primero
+
+Cierra Aylin desde la bandeja y actualiza con el mismo `Instalar-Aylin.ps1`. En **Ajustes → Mente de Aylin**, elige un único modelo local y guarda los ajustes. Para empezar con 16 GB de RAM y 12 GB de VRAM, deja el análisis detallado y la observación periódica apagados. Prueba primero la voz Piper y después Kokoro con Dora para comparar el tiempo hasta la primera frase. La rutina nueva usa los eventos locales existentes y no carga otro modelo.
+
+1. **Conversación y expresión.** Prueba «Estoy preocupado», «Ya estoy bien» y «Jajaja, lo logré». Observa el tono y las expresiones que admita el avatar. Un mensaje nuevo intenta cortar la lectura anterior. La voz modifica ligeramente el ritmo por puntuación y tono. El reconocimiento de una interrupción por micrófono depende de que el chat llegue a iniciar otro turno.
+2. **Qué he aprendido.** Habla del mismo tema en tres días distintos en la misma franja de seis horas. Abre de nuevo los ajustes. El panel muestra días y frecuencia reciente. Una mención en diez días mantiene vigente el patrón dentro de una ventana de 28 días. Prueba «Me gusta el café» y «Ya no me gusta el café». Las preferencias explícitas reconocen frases cortas con esa estructura. Desactivar hábitos detiene el análisis de rutinas y preferencias. Borrar el recuerdo elimina su contribución. El diario puede seguir mostrando temas con dos días de historia si está activo.
+3. **Evolución e iniciativa.** Pregunta «¿Cómo has cambiado desde que hablamos?». Los rasgos usan señales de días distintos con influencia limitada y decreciente. Retomar un recuerdo prioriza temas recurrentes y evita reutilizar el mismo turno. Los matices y la introspección son simulados. No hay evidencia de conciencia.
+4. **Windows sin captura.** Abre una ventana de prueba con una casilla reversible. En Aylin escribe el nombre accesible exacto, pulsa **Windows · Activar por nombre exacto** y vuelve a la ventana en cuatro segundos. Revisa el nombre del programa y el control. Prueba primero cancelar y luego aceptar. Comprueba el resultado en la ventana. Windows UI Automation requiere controles accesibles compatibles. Los nombres repetidos se rechazan entre los controles admitidos. Las casillas y selecciones se vuelven a consultar. Un botón solo confirma el envío. Evita operaciones sensibles. El control visual de la versión anterior sigue disponible por separado.
+5. **Discord.** Tras activar la escucha, di «Aylin, silencio» durante la reproducción. También puedes mencionar al bot con «silencio» en el chat del canal. La interrupción por voz depende de transcripción y detección de fin de frase. Se procesa una consulta a la vez. Para retirar el permiso usa «@Aylin parar».
 
 ## 0.5 · Presencia, visión y voz
 

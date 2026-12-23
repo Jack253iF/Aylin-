@@ -605,7 +605,19 @@ chatHookCleanups.push(onBeforeSend(async (_message, context) => {
     currentMotion.value = { group: EmotionThinkMotionName }
 }))
 
+const expressed = new WeakSet<object>()
 chatHookCleanups.push(onTokenLiteral(async (literal, context) => {
+  if (holdsVoice(context) && literal.trim() && !expressed.has(context)) {
+    expressed.add(context)
+    const input = typeof context.message.content === 'string' ? context.message.content.toLowerCase() : ''
+    const name = /ya estoy bien|lo logré|por fin funciona/.test(input) ? Emotion.Happy
+      : /estoy triste|me preocupa|tengo miedo|me siento mal/.test(input) ? Emotion.Sad
+      : /te equivocaste|no inventes|en serio|sin bromas/.test(input) ? Emotion.Think
+      : /jaja|xd\b|genial|gracias/.test(input) ? Emotion.Happy
+      : input.includes('?') ? Emotion.Curious : Emotion.Neutral
+    if (name !== Emotion.Neutral)
+      emotionsQueue.enqueue({ name, intensity: name === Emotion.Sad ? 0.35 : 0.65 })
+  }
   if (holdsVoice(context) && !speechMuted.value)
     await voice.getSpeech(context)?.write(literal)
 }))

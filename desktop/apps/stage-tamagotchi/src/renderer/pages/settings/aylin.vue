@@ -14,8 +14,8 @@ const router = useRouter()
 const observe = useElectronEventaInvoke(presence)
 const goal = ref('')
 const result = ref('')
-async function sense(op: 'look' | 'reflect' | 'point' | 'pause' | 'status') {
-  result.value = op === 'look' || op === 'point' ? 'Cambia a la ventana que quieres mostrar en 4 segundos.' : 'Un momento…'
+async function sense(op: 'look' | 'reflect' | 'point' | 'control' | 'pause' | 'status') {
+  result.value = op === 'look' || op === 'point' || op === 'control' ? 'Cambia a la ventana que quieres mostrar en 4 segundos.' : 'Un momento…'
   try { result.value = await observe({ op, goal: goal.value }) }
   catch (e) { result.value = String(e) }
 }
@@ -166,11 +166,21 @@ onMounted(async () => { await refresh(); await action('state'); await scan() })
           <Button label="Retomar un recuerdo" @click="sense('reflect')" />
         </div>
         <input v-model="goal" placeholder="Elemento que quieres señalar, por ejemplo la lupa" class="rounded-lg bg-neutral-500/10 p-2">
+        <Button label="Windows · Activar por nombre exacto en 4 s" :disabled="!goal.trim()" @click="sense('control')" />
+        <p>Escribe el nombre de un control visible y cambia a la ventana destino. Comprueba la aplicación y la acción antes de aceptar.</p>
         <Button label="Señalar en 4 segundos y consultar antes del clic" :disabled="!goal.trim()" @click="sense('point')" />
         <Button label="Abrir controles avanzados del PC" @click="router.push('/settings/modules/mcp')" />
         <p role="status">{{ result || status }}</p>
       </section>
       <details class="rounded-xl bg-neutral-500/5 p-4">
+        <summary class="cursor-pointer font-semibold">Qué he aprendido · {{ state.insights.stance }}</summary>
+        <p>Patrones de charla en 28 días. Se necesitan tres días distintos y una aparición en los últimos diez.</p>
+        <p v-for="r in state.insights.routines" :key="r.topic+r.period">{{ r.active ? '●' : '○' }} {{ r.topic }} · {{ r.period }} · {{ r.days }} días ({{ r.recent }} esta última semana)</p>
+        <p v-for="v in state.insights.preferences" :key="v">Dijiste «{{ v }}»</p>
+        <p v-for="v in state.insights.changes" :key="v.trait">{{ v.trait }} {{ v.shift > 0 ? '+' : '' }}{{ v.shift }} por señales de {{ v.days }} días</p>
+        <p v-for="a in state.insights.arcs" :key="a.topic">{{ a.topic }} · {{ new Date(a.first).toLocaleDateString('es') }} → {{ new Date(a.last).toLocaleDateString('es') }} · {{ a.days }} días</p>
+      </details>
+      <details>
         <summary class="cursor-pointer font-semibold">Historia compartida · {{ state.episodes.length }} episodios recientes</summary>
         <Button label="Actualizar diario" @click="refresh" />
         <div v-for="r in state.reflections" :key="r.source" class="my-3 text-sm">
@@ -220,7 +230,7 @@ onMounted(async () => { await refresh(); await action('state'); await scan() })
             </select>
             <Button v-if="mode !== 'manual'" :disabled="waiting || !channel" label="Activar para esta sesión" @click="action('watch')" />
             <Button :disabled="waiting || !channel" label="Entrar ahora" @click="action('join')" />
-            <p class="text-sm">En el chat de voz, cada participante puede mencionar al bot con «@Aylin escuchar», decir «Aylin» al preguntar y usar «@Aylin parar» para retirarse.</p>
+            <p class="text-sm">En el chat de voz, cada participante puede mencionar al bot con «@Aylin escuchar», decir «Aylin» al preguntar y usar «@Aylin parar» para retirarse. «@Aylin silencio» corta el audio actual. También puedes decir «Aylin, silencio» si activaste la escucha.</p>
             <Button label="Salir y cancelar entradas" @click="action('leave')" />
             <Button label="Desconectar bot" @click="action('off')" />
           </template>

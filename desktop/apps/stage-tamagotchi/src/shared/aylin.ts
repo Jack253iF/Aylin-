@@ -32,6 +32,13 @@ export interface AylinConfig {
   retención: number
 }
 export interface AylinState {
+  insights: {
+    stance: string
+    preferences: string[]
+    changes: { trait: string, days: number, shift: number }[]
+    routines: { topic: string, period: string, days: number, recent: number, active: boolean }[]
+    arcs: { topic: string, first: number, last: number, days: number, source: number }[]
+  }
   episodes: { start: number, count: number, summary: string, topics: string[], tone: string }[]
   reflections: { source: number, created: number, thought: string }[]
   config: AylinConfig
@@ -54,10 +61,10 @@ export interface SocialState {
   channels: { id: string, name: string }[]
 }
 export const social = defineInvokeEventa<SocialState, {
-  op: 'login' | 'invite' | 'setup' | 'watch' | 'join' | 'leave' | 'off' | 'state' | 'test' | 'read'
+  op: 'login' | 'invite' | 'setup' | 'watch' | 'join' | 'leave' | 'off' | 'state' | 'test' | 'read' | 'interrupt'
   token?: string
   channel?: string
   mode?: 'ask' | 'auto' | 'manual'
   text?: string
 }>('eventa:invoke:aylin:social')
-export const presence = defineInvokeEventa<string, { op: 'look' | 'pause' | 'reflect' | 'point' | 'status', goal?: string }>('eventa:invoke:aylin:presence')
+export const presence = defineInvokeEventa<string, { op: 'look' | 'pause' | 'reflect' | 'point' | 'control' | 'status', goal?: string }>('eventa:invoke:aylin:presence')

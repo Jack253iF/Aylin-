@@ -432,11 +432,20 @@ onMounted(async () => {
   if (windowContext.leadership === "leader-only") {
     const phrases = new WeakMap<object, { buffer: string, spoken: number }>()
     let playback = Promise.resolve()
+    let generation = 0
+    let activeTurn: string | undefined
+    chatStore.onBeforeMessageComposed(async (_message, context) => {
+      activeTurn = context.turnId
+      generation++
+      void speakLocal({ op: 'interrupt' }).catch(() => {})
+    })
     function enqueue(text: string) {
+      const ticket = generation
       if (!text.trim()) return
-      playback = playback.then(async () => { await speakLocal({ op: 'read', text }) }).catch(() => {})
+      playback = playback.then(async () => { if (ticket === generation) await speakLocal({ op: 'read', text }) }).catch(() => {})
     }
     chatStore.onTokenLiteral(async (piece, context) => {
+      if (activeTurn && context.turnId !== activeTurn) return
       const turn = phrases.get(context) ?? { buffer: '', spoken: 0 }
       phrases.set(context, turn)
       turn.buffer += piece
@@ -448,6 +457,7 @@ onMounted(async () => {
       }
     })
     chatStore.onAssistantMessage(async (_message, text, context) => {
+      if (activeTurn && context.turnId !== activeTurn) return
       const turn = phrases.get(context)
       enqueue(turn?.spoken ? turn.buffer : text || '')
       phrases.delete(context)

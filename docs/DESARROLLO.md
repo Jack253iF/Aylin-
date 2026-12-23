@@ -1,4 +1,4 @@
-# Desarrollo de Aylin — 0.4.0
+# Desarrollo de Aylin — 0.6.0
 
 ## Diseño
 
@@ -57,3 +57,10 @@ Actualiza con el mismo Instalar-Aylin.ps1. Cierra Aylin primero. La instalación
 - **Puntero experimental en Windows.** Escribe el elemento que buscas y pulsa Señalar. Cambia a la ventana de destino en cuatro segundos. Verifica el punto antes de confirmar mediante teclado, sin mover el cursor. Cancela si dudas. Se intenta un solo clic y se cancela si cambia la pantalla o el puntero. No uses esta prueba en operaciones sensibles. Los controles avanzados abren los ajustes MCP heredados y requieren permisos aparte. La observación ambiental no ejecuta acciones.
 - **Voz de escritorio.** Prueba Kokoro con Dora, 100 %. Alterna con Piper si buscas menor carga. La lectura intenta comenzar con la primera frase completa del flujo de texto. La primera carga puede tardar y la latencia depende del equipo. Evita habilitar simultáneamente la voz nativa y esta lectura.
 
+
+## Validación de 0.6
+
+- `adapt.mjs` reconstruye rutinas, preferencias y temas del diario en memoria a partir de eventos SQLite retenidos. No modifica el esquema. La retención por número de mensajes puede acortar las ventanas temporales. Se agrupa por palabras, sin equivalencia semántica garantizada.
+- El ánimo se amortigua con saturación suave. El alivio atenúa señales negativas anteriores. La expresión del avatar usa señales textuales del turno y los movimientos existentes. No hay sincronización labial adicional.
+- El control de Windows invoca PowerShell sin consola, recibe el nombre como dato y solicita autorización por operación. Probar cancelar, nombres duplicados, cambio de ventana, control deshabilitado y selección ya activa en Windows. No reintentar automáticamente si el resultado es incierto.
+- Ejecutar `node --test tests/*.test.mjs` con Node 24. La compilación Electron en Linux no valida el instalador Windows. Medir en el PC de destino RAM, VRAM y tiempo hasta el primer audio con el mismo mensaje tras arranque y en caliente. Comprobar que la lectura anterior se corta y que retirar consentimiento en Discord interrumpe la recepción.

@@ -52,7 +52,7 @@ export function setupSocial(mind: Mind) {
       return state
     }
     if (q.op === 'read' && !mind.c.leerVoz) return state
-    if (!child && ['state', 'off', 'leave'].includes(q.op)) return state
+    if (!child && ['state', 'off', 'leave', 'interrupt'].includes(q.op)) return state
     const proc = child ?? start()
     const c = mind.c
     const settings = { modelo: c.modelo, rasgos: { humor: c.rasgos.humor }, franqueza: c.franqueza, ocurrencias: c.ocurrencias, velocidad: c.velocidad, locutor: c.locutor, natural: c.vozNatural }
