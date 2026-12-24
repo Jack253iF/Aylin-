@@ -3,3 +3,7 @@ node_modules/
 .env*
 .clave
 .aylin/
+
+companion/mi-voz.*
+companion/qwen-base/
+companion/qwen-env/

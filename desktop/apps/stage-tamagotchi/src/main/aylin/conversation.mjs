@@ -31,6 +31,12 @@ export function makeRequest(body,model,persona,level=0){
     left-=bytes
   }
   const request={...body,model,messages:[system,...kept]}
+  // Keep casual turns short. Leave technical answers, images and structured requests alone.
+  if(last.role==='user' && typeof last.content==='string' && !body.tools?.length && !body.response_format
+    && /^[¿¡ ]*(hola|oye|oe|buenas|buenos días|buenas noches|qué tal|cómo estás|estás ahí|volví|jaja+|uh)[?!. ]*$/iu.test(last.content)){
+    const key='max_completion_tokens' in request?'max_completion_tokens':'max_tokens'
+    request[key]=Math.min(request[key]??256,256)
+  }
   const required=body.tool_choice && !['auto','none'].includes(body.tool_choice)
   if(!required && last.role==='user' && (level>0||size(body.tools??[])>2800)){
     delete request.tools

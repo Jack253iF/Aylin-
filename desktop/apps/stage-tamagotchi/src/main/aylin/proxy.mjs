@@ -32,12 +32,16 @@ export function studio(m, key, backend = 'http://127.0.0.1:11434', beginVoice) {
   async function request(path, init = {}) {
     return fetch(backend + path, { ...init, redirect: 'error', signal: init.signal ?? AbortSignal.timeout(10000) })
   }
-  async function models() {
+  let cached, expires=0
+  async function models(requested) {
+    if(requested && Date.now()<expires && cached?.some(x=>x.name===requested))return cached
     const r = await request('/api/tags')
     if (!r.ok) throw Error('Ollama no está disponible.')
     const list=((await r.json()).models ?? []).filter(isLocalModel)
     const best=selectModel(list,m.c.modelo)
     if(best && !list.some(x=>x.name===m.c.modelo))m.settings({modelo:best.name})
+    cached=list
+    expires=Date.now()+15000
     return list
   }
   async function learn(text, epoch, model, reply) {
@@ -96,7 +100,7 @@ export function studio(m, key, backend = 'http://127.0.0.1:11434', beginVoice) {
       }
       const body = JSON.parse(Buffer.concat(chunks).toString())
       if (!Array.isArray(body.messages) || !body.messages.length) return send({ error: 'Faltan mensajes' }, 400)
-      const available = await models()
+      const available = await models(body.model)
       const model = !body.model||body.model==='auto'||(body.model==='qwen3.5:9b'&&!available.some(x=>x.name===body.model))
         ? selectModel(available,m.c.modelo) : available.find(x => x.name === body.model || x.name === body.model + ':latest')
       if (!model) return send({ error: 'Selecciona un modelo descargado de Ollama, no un modelo cloud.' }, 400)

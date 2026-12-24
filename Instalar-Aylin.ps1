@@ -1,6 +1,6 @@
 # Instalación/actualización única en Windows 10/11 x64.
 # Ejecutar en PowerShell desde la raíz del repositorio. No requiere administrador.
-param([string]$InstallDir, [string]$DataHome, [switch]$NoShortcuts)
+param([string]$InstallDir, [string]$DataHome, [switch]$NoShortcuts, [switch]$ConVozQwen)
 $ErrorActionPreference = 'Stop'
 if ($InstallDir -and ![IO.Path]::IsPathRooted($InstallDir)) { throw 'InstallDir debe ser una ruta absoluta.' }
 if ($DataHome -and ![IO.Path]::IsPathRooted($DataHome)) { throw 'DataHome debe ser una ruta absoluta.' }
@@ -75,9 +75,11 @@ if ($DataHome) {
   New-Item -ItemType Directory -Force -Path $homePath | Out-Null
   [IO.File]::WriteAllText((Join-Path $install 'aylin-home.txt'), $homePath, (New-Object System.Text.UTF8Encoding($false)))
 }
+$bank = Join-Path $install 'Dialogos-Aylin.txt'
+if (-not (Test-Path -LiteralPath $bank)) { Copy-Item -LiteralPath (Join-Path $root 'Dialogos-Aylin.txt') -Destination $bank }
 $moduleDir = Join-Path $install 'companion'
 New-Item -ItemType Directory -Force -Path $moduleDir | Out-Null
-foreach ($file in @('bridge.mjs','social-memory.mjs','policy.mjs','package.json','package-lock.json','voice.py','controls.ps1','install.py')) {
+foreach ($file in @('bridge.mjs','social-memory.mjs','policy.mjs','package.json','package-lock.json','voice.py','qwen_worker.py','controls.ps1','install.py')) {
   Copy-Item -LiteralPath (Join-Path $root "companion\$file") -Destination $moduleDir -Force
 }
 Push-Location $moduleDir
@@ -95,6 +97,19 @@ try {
   if ($LASTEXITCODE -ne 0) { Write-Warning 'Kokoro no disponible. Selecciona Piper.' }
   & .\env\Scripts\python.exe install.py
   if ($LASTEXITCODE -ne 0) { throw 'No se pudieron descargar las voces y el reconocimiento local.' }
+  if ($ConVozQwen) {
+    & .\env\Scripts\python.exe -m venv qwen-env
+    if ($LASTEXITCODE) { throw 'No se pudo crear el entorno para Qwen.' }
+    $qp = '.\qwen-env\Scripts\python.exe'
+    & $qp -m pip install torch==2.7.1 torchaudio==2.7.1 --index-url https://download.pytorch.org/whl/cu126
+    if ($LASTEXITCODE) { throw 'Error al instalar PyTorch CUDA.' }
+    & $qp -m pip install qwen-tts==0.1.1 soundfile
+    if ($LASTEXITCODE) { throw 'Error al instalar Qwen3-TTS.' }
+    & $qp -c "from huggingface_hub import snapshot_download; snapshot_download('Qwen/Qwen3-TTS-12Hz-0.6B-Base',local_dir='qwen-base')"
+    if ($LASTEXITCODE) { throw 'No se descargó la voz Qwen.' }
+    & $qp -c "import torch, soundfile, qwen_tts; assert torch.cuda.is_available(), 'CUDA no disponible'"
+    if ($LASTEXITCODE) { throw 'Revisa el controlador NVIDIA o las dependencias de Qwen.' }
+  }
 } finally { Pop-Location }
 if ($NoShortcuts) { Write-Host "Listo. Ejecutable en $exe"; return }
 $wsh = New-Object -ComObject WScript.Shell

@@ -266,7 +266,7 @@ async function run(q){
       if(!text)return ''
       for (const piece of phrases(text)) {
         if(epoch!==speechEpoch)break
-        await audio('say',{text:piece})
+        await audio('say',{text:piece,qwen:q.settings?.qwen===true})
       }
       return 'Listo'
     }

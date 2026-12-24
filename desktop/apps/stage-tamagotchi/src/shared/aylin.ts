@@ -12,6 +12,7 @@ export interface AylinConfig {
   edad:number
   muestras:string
   vozWindows:boolean
+  vozQwen: boolean
   vozNatural: boolean
   franqueza: number
   ocurrencias: number

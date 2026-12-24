@@ -8,6 +8,53 @@ from piper import PiperVoice, SynthesisConfig
 root = Path(__file__).resolve().parent
 voice = recognizer = natural = None
 
+qworker = idle_timer = None
+gpu_lock = threading.Lock()
+
+
+def release_gpu():
+    global qworker
+    with gpu_lock:
+        if threading.current_thread() is idle_timer and qworker:
+            qworker.kill()
+            qworker = None
+
+
+def cloned(text):
+    global qworker, idle_timer
+    import subprocess
+    exe = root / 'qwen-env' / 'Scripts' / 'python.exe'
+    if not exe.exists():
+        raise RuntimeError('Falta instalar -ConVozQwen.')
+    with gpu_lock:
+        if idle_timer:
+            idle_timer.cancel()
+        if not qworker or qworker.poll() is not None:
+            qworker = subprocess.Popen([str(exe), '-u', str(root/'qwen_worker.py')],
+                stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL,
+                creationflags=subprocess.CREATE_NO_WINDOW)
+        watchdog = threading.Timer(48, qworker.kill)
+        watchdog.start()
+        try:
+            qworker.stdin.write((json.dumps(text)+'\n').encode())
+            qworker.stdin.flush()
+            raw = qworker.stdout.readline()
+            if not raw:
+                raise RuntimeError('Qwen se cerró o tardó demasiado. Revisa CUDA y la memoria disponible.')
+            packet = json.loads(raw)
+            if 'error' in packet:
+                raise RuntimeError(packet['error'])
+            return base64.b64decode(packet['wav'], validate=True)
+        except Exception:
+            qworker.kill()
+            raise
+        finally:
+            watchdog.cancel()
+            idle_timer = threading.Timer(90, release_gpu)
+            idle_timer.daemon = True
+            idle_timer.start()
+
+
 def process(q):
     global voice, recognizer, natural
     if q['op'] == 'hear':
@@ -19,7 +66,9 @@ def process(q):
         return ' '.join(s.text.strip() for s in segments if s.no_speech_prob < .65)
     buf = io.BytesIO()
     speed=max(75,min(135,q['speed']))/100
-    if q.get('natural'):
+    if q.get('qwen') and q['op']=='say':
+        buf.write(cloned(q['text']))
+    elif q.get('natural'):
         if natural is None:
             from kokoro_onnx import Kokoro
             natural=Kokoro(str(root/'kokoro-v1.0.onnx'),str(root/'voices-v1.0.bin'))

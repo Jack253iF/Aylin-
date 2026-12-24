@@ -46,7 +46,7 @@ export function setupSocial(mind: Mind) {
     })
     return proc
   }
-  async function send(q:{op:string,token?:string,channel?:string,mode?:string,text?:string,natural?:boolean}): Promise<SocialState> {
+  async function send(q:{op:string,token?:string,channel?:string,mode?:string,text?:string,natural?:boolean,qwen?:boolean}): Promise<SocialState> {
     if (q.op === 'setup' || q.op === 'invite') {
       if (q.op === 'invite' && !/^\d+$/.test(state.bot)) throw new Error('Conecta tu bot primero.')
       await shell.openExternal(q.op === 'setup' ? 'https://discord.com/developers/applications' : 'https://discord.com/oauth2/authorize?client_id=' + state.bot + '&scope=bot&permissions=3148800')
@@ -55,7 +55,7 @@ export function setupSocial(mind: Mind) {
     if (!child && ['state', 'off', 'leave', 'interrupt'].includes(q.op)) return state
     const proc = child ?? start()
     const c = mind.c
-    const settings = { bromas:c.bromasDiscord, libre:c.iniciativaDiscord, timidez:c.carácter.timidez, picardía:c.carácter.picardía, rebeldía:c.carácter.rebeldía, independencia:c.carácter.independencia, edad:c.edad, modelo: c.modelo, rasgos: { humor: c.rasgos.humor }, franqueza: c.franqueza, ocurrencias: c.ocurrencias, velocidad: c.velocidad, locutor: c.locutor, natural: q.natural ?? c.vozNatural }
+    const settings = { bromas:c.bromasDiscord, libre:c.iniciativaDiscord, timidez:c.carácter.timidez, picardía:c.carácter.picardía, rebeldía:c.carácter.rebeldía, independencia:c.carácter.independencia, edad:c.edad, modelo: c.modelo, rasgos: { humor: c.rasgos.humor }, franqueza: c.franqueza, ocurrencias: c.ocurrencias, velocidad: c.velocidad, locutor: c.locutor, qwen:q.qwen===true, natural: q.natural ?? c.vozNatural }
     const key = ++id
     const speaking = q.op === 'read' || q.op === 'test'
     const payload = { id: key, settings, op: speaking ? 'say' : q.op, token: q.op === 'login' ? q.token : undefined, channel: q.channel, mode: q.mode, text: q.op === 'test' ? '¡Hola! Soy Aylin. A ver, ¿qué te parece cómo sueno ahora?' : q.text?.slice(0, 1200) }
@@ -98,10 +98,10 @@ export function setupSocial(mind: Mind) {
     })
     ps.stdin.end(Buffer.from(text,'utf8').toString('base64'))
   })
-  const audio=playback(()=>mind.c,async(text,natural)=>{
+  const audio=playback(()=>mind.c,async(text,natural,qwen)=>{
     if(!existsSync(join(folder,'env','Scripts','python.exe')))throw Error('Falta companion/env junto a Aylin.exe.')
-    if(!existsSync(join(folder,natural?'kokoro-v1.0.onnx':'es_ES-sharvard-medium.onnx')))throw Error('Falta el archivo de la voz.')
-    return send({op:'read',text,natural})
+    if(!existsSync(join(folder,qwen?'mi-voz.wav':natural?'kokoro-v1.0.onnx':'es_ES-sharvard-medium.onnx')))throw Error('Falta el archivo de la voz.')
+    return send({op:'read',text,natural,qwen})
   },windows,()=>{
     native?.kill()
     if(child)void send({op:'interrupt'}).catch(()=>{})

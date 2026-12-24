@@ -26,11 +26,12 @@ async function workshop(clear=false) {
   catch(e){workshopResult.value=String(e)}
   finally{workshopBusy.value=false;eraseWorkshop.value=false}
 }
+const visualQuestion = ref('')
 const goal = ref('')
 const result = ref('')
 async function sense(op: 'look' | 'reflect' | 'point' | 'control' | 'inspect' | 'pause' | 'status') {
   result.value = op === 'look' || op === 'point' || op === 'control' || op === 'inspect' ? 'Cambia a la ventana que quieres mostrar en 4 segundos.' : 'Un momento…'
-  try { result.value = await observe({ op, goal: op === "inspect" ? "" : goal.value }) }
+  try { result.value = await observe({ op, goal: op === 'look' ? visualQuestion.value : op === "inspect"  ? "" : goal.value }) }
   catch (e) { result.value = String(e) }
 }
 const read = useElectronEventaInvoke(aylinState)
@@ -243,6 +244,7 @@ onMounted(async () => { await refresh(); await action('state'); await scan() })
           <Button label="Guardar preferencias" @click="save" />
           <Button label="Pausar o reanudar" @click="sense('pause')" />
           <Button label="Ver estado" @click="sense('status')" />
+          <input v-model="visualQuestion" maxlength="350" placeholder="Pregunta sobre la pantalla (opcional)" class="rounded-lg bg-neutral-500/10 p-2">
           <Button label="Mirar en 4 segundos" @click="sense('look')" />
           <Button label="Retomar un recuerdo" @click="sense('reflect')" />
         </div>
@@ -289,7 +291,8 @@ onMounted(async () => { await refresh(); await action('state'); await scan() })
           <p class="text-sm">Desactiva la voz anterior para evitar que hablen dos voces. Guarda antes de probar.</p>
           <label><input v-model="state.config.vozWindows" type="checkbox"> Usar directamente la voz instalada de Windows</label>
           <p class="text-sm">Si falla Kokoro, se intenta Piper y después Windows. La voz de Windows usa el idioma español si está instalado y solo se aplica al escritorio.</p>
-          <label v-if="!state.config.vozWindows"><input v-model="state.config.vozNatural" type="checkbox"> Kokoro · Dora en español (CPU)</label>
+          <label v-if="!state.config.vozWindows"><input v-model="state.config.vozQwen" type="checkbox"> Qwen3-TTS · voz propia en escritorio (requiere -ConVozQwen y companion/mi-voz.wav)</label>
+          <label v-if="!state.config.vozWindows"><input v-model="state.config.vozNatural"  type="checkbox"> Kokoro · Dora en español (CPU)</label>
           <select v-if="!state.config.vozNatural && !state.config.vozWindows" v-model.number="state.config.locutor"  class="rounded-lg bg-neutral-500/10 p-2">
             <option :value="0">Sharvard · Voz 1</option><option :value="1">Sharvard · Voz 2</option>
           </select>

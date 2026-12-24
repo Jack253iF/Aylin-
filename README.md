@@ -1,8 +1,40 @@
 # Aylin — escritorio local
 
-**Versión 0.8.1 · Windows 10/11 x64 · Español por defecto**
+**Versión 0.9.0 · Windows 10/11 x64 · Español por defecto**
 
 Aylin es una compañera digital personal basada en el escritorio de código abierto de AIRI, conservando su avatar, chat, voz, selector de modelo y ajustes. Esta edición no requiere una cuenta de AIRI, créditos Flux ni suscripción. La generación de texto se realiza mediante Ollama instalado en la misma computadora.
+
+## 0.9 · Conversación, visión y voz de referencia
+
+### Personalizar cómo habla
+
+[Dialogos-Aylin.txt](Dialogos-Aylin.txt) contiene 2.130 intercambios sintéticos, incluidos patrones repetidos con diferentes temas. Puedes sustituirlos por tus propios ejemplos. Es un filtro de estilo por recuperación local, sin entrenamiento de pesos. Evita introducir datos privados en GitHub.
+
+La primera instalación copia el TXT junto a Aylin.exe. **Edita esa copia** en UTF-8. Si modificas el repositorio después, copia el archivo manualmente al actualizar, ya que el instalador conserva el existente. Una línea por intercambio, máximo 220 caracteres contando separadores. El tema sirve para ordenar. Las palabras del usuario determinan la selección. Las líneas que empiezan con # se ignoran.
+
+```text
+charla|me salió|¡Por fin! ¿Qué cambiaste?
+charla|no quiero consejos|Vale. Cuéntamelo como te salga.
+```
+
+Se comprueban cambios al conversar cada cinco segundos como máximo. Límite de lectura de 4 MB y 30.000 líneas. Se incluye como máximo una referencia por turno, además de tus muestras breves en ajustes. Los tonos delicados detectados omiten las muestras. El modelo puede apartarse del ejemplo. Para desactivar el banco, cambia el nombre del archivo. El catálogo local se reutiliza durante 15 segundos para modelos conocidos. Se limita la generación en saludos breves. No se aumenta el contexto de Ollama automáticamente.
+
+### Preguntar por la pantalla
+
+Elige qwen3-vl:8b en Mente de Aylin y envía un mensaje con ese modelo. Activa **Permitir análisis del monitor principal con Ollama local**, guarda y deja desactivada la observación al iniciar si solo quieres capturas manuales. Escribe una pregunta como «¿Qué significa el error de esta ventana?» y pulsa **Mirar en 4 segundos**. Cambia de ventana. Se procesa el monitor completo, así que oculta información privada. El resultado aparece en ajustes y se lee si está habilitada la voz y no hay bot conectado. La descripción dura tres minutos. Este botón no ejecuta acciones.
+
+### Voz opcional con una muestra
+
+1. Cierra Aylin. Usa Python 3.11 x64, una GPU NVIDIA compatible con CUDA 12.6, controlador actualizado y los requisitos generales del instalador. La descarga inicial requiere Internet y varios GB. Desde la raíz ejecuta el instalador habitual añadiendo el parámetro siguiente. Si ya usas parámetros de ubicación, consérvalos.
+
+```powershell
+.\Instalar-Aylin.ps1 -ConVozQwen
+```
+
+2. Junto al ejecutable abre la carpeta **companion**. Guarda allí **mi-voz.wav** con 3 a 15 segundos de una sola persona, sin música, eco ni ruido. Usa tu voz o una voz con permiso explícito. No subas la muestra al repositorio.
+3. Opcionalmente guarda **mi-voz.txt** en UTF-8 con las palabras exactas del audio para usar el modo con transcripción. Al cambiar de audio actualiza o elimina el TXT. Sin texto se usa únicamente la identidad vocal.
+4. En voz, desactiva la voz directa de Windows, marca **Qwen3-TTS** y **Leer respuestas en voz alta**. Pulsa **Guardar voz y escuchar**. Comprueba qué motor terminó la prueba. Si falla Qwen, se intenta Kokoro si está marcado, después Piper y Windows. Discord conserva su voz independiente de la muestra.
+5. La primera frase carga el modelo [Qwen3-TTS 0.6B Base](https://huggingface.co/Qwen/Qwen3-TTS-12Hz-0.6B-Base). Se reutiliza la referencia y se cierra el proceso tras 90 segundos de inactividad. Se exigen 3 GiB libres al iniciar como precaución, sin garantía de que alcancen. Si la generación tarda más de 48 segundos por fragmento se cancela. Si la RTX 3060 se satura con el modelo visual, desmarca Qwen y prueba Piper en CPU. Para retirar la muestra, cierra Aylin y elimina ambos archivos locales.
 
 ## 0.8.1 · Recuperar el chat y la lectura en Windows
 
