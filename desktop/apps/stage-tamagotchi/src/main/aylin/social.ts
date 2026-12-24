@@ -1,5 +1,7 @@
 import type { Mind } from './mind.mjs'
 import type { SocialState } from '../../shared/aylin'
+import { playback } from './playback.mjs'
+import { existsSync } from 'node:fs'
 import { spawn } from 'node:child_process'
 import { join } from 'node:path'
 import { createInterface } from 'node:readline'
@@ -44,18 +46,16 @@ export function setupSocial(mind: Mind) {
     })
     return proc
   }
-  app.once('before-quit', () => child?.stdin.end())
-  defineInvokeHandler(createContext(ipcMain).context, social, async (q): Promise<SocialState> => {
+  async function send(q:{op:string,token?:string,channel?:string,mode?:string,text?:string,natural?:boolean}): Promise<SocialState> {
     if (q.op === 'setup' || q.op === 'invite') {
       if (q.op === 'invite' && !/^\d+$/.test(state.bot)) throw new Error('Conecta tu bot primero.')
       await shell.openExternal(q.op === 'setup' ? 'https://discord.com/developers/applications' : 'https://discord.com/oauth2/authorize?client_id=' + state.bot + '&scope=bot&permissions=3148800')
       return state
     }
-    if (q.op === 'read' && !mind.c.leerVoz) return state
     if (!child && ['state', 'off', 'leave', 'interrupt'].includes(q.op)) return state
     const proc = child ?? start()
     const c = mind.c
-    const settings = { bromas:c.bromasDiscord, libre:c.iniciativaDiscord, timidez:c.carácter.timidez, picardía:c.carácter.picardía, rebeldía:c.carácter.rebeldía, independencia:c.carácter.independencia, modelo: c.modelo, rasgos: { humor: c.rasgos.humor }, franqueza: c.franqueza, ocurrencias: c.ocurrencias, velocidad: c.velocidad, locutor: c.locutor, natural: c.vozNatural }
+    const settings = { bromas:c.bromasDiscord, libre:c.iniciativaDiscord, timidez:c.carácter.timidez, picardía:c.carácter.picardía, rebeldía:c.carácter.rebeldía, independencia:c.carácter.independencia, edad:c.edad, modelo: c.modelo, rasgos: { humor: c.rasgos.humor }, franqueza: c.franqueza, ocurrencias: c.ocurrencias, velocidad: c.velocidad, locutor: c.locutor, natural: q.natural ?? c.vozNatural }
     const key = ++id
     const speaking = q.op === 'read' || q.op === 'test'
     const payload = { id: key, settings, op: speaking ? 'say' : q.op, token: q.op === 'login' ? q.token : undefined, channel: q.channel, mode: q.mode, text: q.op === 'test' ? '¡Hola! Soy Aylin. A ver, ¿qué te parece cómo sueno ahora?' : q.text?.slice(0, 1200) }
@@ -70,14 +70,58 @@ export function setupSocial(mind: Mind) {
       })
       proc.stdin.write(JSON.stringify(payload) + '\n')
     })
+  }
+  let voiceStatus='Sin pruebas de voz en esta sesión.'
+  let native: ReturnType<typeof spawn> | undefined
+  const windows=(text:string)=>new Promise<void>((resolve,reject)=>{
+    // Fixed command. Speech text is supplied over stdin, never parsed as PowerShell.
+    const script=`
+      $ErrorActionPreference='Stop'
+      Add-Type -AssemblyName System.Speech
+      $s=New-Object System.Speech.Synthesis.SpeechSynthesizer
+      try {
+        $es=$s.GetInstalledVoices() | Where-Object { $_.Enabled -and $_.VoiceInfo.Culture.TwoLetterISOLanguageName -eq 'es' } | Select-Object -First 1
+        if ($es) { $s.SelectVoice($es.VoiceInfo.Name) }
+        $s.SetOutputToDefaultAudioDevice()
+        $s.Speak([Text.Encoding]::UTF8.GetString([Convert]::FromBase64String([Console]::In.ReadToEnd())))
+      } finally { $s.Dispose() }`
+    const exe=join(process.env.SystemRoot||'C:/Windows','System32','WindowsPowerShell','v1.0','powershell.exe')
+    const ps=native=spawn(exe,['-NoProfile','-NonInteractive','-EncodedCommand',Buffer.from(script,'utf16le').toString('base64')],{windowsHide:true,stdio:'pipe',timeout:85000})
+    ps.stdout.resume()
+    ps.stderr.resume()
+    ps.stdin.on('error',reject)
+    ps.once('error',reject)
+    ps.once('close',code=>{
+      if(native===ps)native=undefined
+      if(code===0)resolve()
+      else reject(new Error('Revisa la voz instalada y la salida de audio predeterminada de Windows.'))
+    })
+    ps.stdin.end(Buffer.from(text,'utf8').toString('base64'))
+  })
+  const audio=playback(()=>mind.c,async(text,natural)=>{
+    if(!existsSync(join(folder,'env','Scripts','python.exe')))throw Error('Falta companion/env junto a Aylin.exe.')
+    if(!existsSync(join(folder,natural?'kokoro-v1.0.onnx':'es_ES-sharvard-medium.onnx')))throw Error('Falta el archivo de la voz.')
+    return send({op:'read',text,natural})
+  },windows,()=>{
+    native?.kill()
+    if(child)void send({op:'interrupt'}).catch(()=>{})
+  },msg=>{voiceStatus=msg})
+  app.once('before-quit',()=>{audio.cancel();child?.stdin.end()})
+  defineInvokeHandler(createContext(ipcMain).context,social,async q=>{
+    if(q.op==='interrupt'){audio.cancel();voiceStatus='Lectura detenida.'}
+    else if(q.op==='test'){
+      await audio.begin(true)('¡Hola! Soy '+mind.c.nombre+'. ¿Ahora sí me escuchas?')
+    }
+    else if(q.op!=='read')await send(q)
+    return {...state,voiceStatus}
   })
   return {
-    connected: () => Boolean(state.bot),
-    say(text: string) {
-      if (state.bot || !mind.c.leerVoz) return
-      const c = mind.c
-      const proc = child ?? start()
-      proc.stdin.write(JSON.stringify({ op: 'say', id: ++id, text, settings: { velocidad: c.velocidad, locutor: c.locutor, natural: c.vozNatural } }) + '\n')
+    connected:()=>Boolean(state.bot),
+    begin:()=>audio.begin(),
+    active:audio.active,
+    cancel:audio.cancel,
+    say(text:string){
+      if(!state.bot && mind.c.leerVoz)void audio.begin()(text)
     },
   }
 }

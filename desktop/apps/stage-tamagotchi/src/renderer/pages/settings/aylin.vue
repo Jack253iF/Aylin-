@@ -73,6 +73,7 @@ async function save() {
     if (state.value.config.iniciativaLibre || state.value.config.ideasPrivadas || state.value.config.taller) state.value.config.autonomía = true
     state.value = await write(JSON.parse(JSON.stringify(state.value.config)))
     status.value = 'Configuración guardada en tu PC.'
+    return true
   }
   catch (e) { status.value = String(e) }
   finally { saving.value = false }
@@ -103,9 +104,11 @@ async function scan() {
     if (!response.ok) throw new Error()
     const data = await response.json()
     models.value = data.data.map((x: {id: string, size: number}) => ({ name: x.id, size: x.size }))
-    model.value = brain.activeModel || state.value?.config.modelo || ''
+    const saved=state.value?.config.modelo
+    model.value = models.value.find(x=>x.name===brain.activeModel)?.name || models.value.find(x=>x.name===saved)?.name || data.preferred || ''
     if (!models.value.some(m => m.name === model.value)) model.value = models.value[0]?.name || ''
     alert.value = models.value.length ? '' : 'Ollama no tiene modelos de chat locales disponibles.'
+    if(model.value && (!brain.activeModel || brain.activeModel==='qwen3.5:9b' && !models.value.some(x=>x.name===brain.activeModel)))await choose()
   }
   catch { alert.value = 'No pude leer Ollama. Abre Ollama y pulsa Detectar de nuevo.' }
 }
@@ -129,7 +132,7 @@ async function action(op: Parameters<typeof invoke>[0] extends infer T ? T exten
   try {
     discord.value = await invoke({ op, channel: channel.value, mode: mode.value, token: op === 'login' ? botToken.value.trim() : undefined })
     channel.value = discord.value.selected || channel.value || discord.value.channels[0]?.id || ''
-    alert.value = op === 'test' ? 'Prueba terminada.' : discord.value.status
+    alert.value = op === 'test' ? discord.value.voiceStatus || '' : discord.value.status
   }
   catch (e) { alert.value = String(e) }
   finally { if (op === 'login') botToken.value = ''; waiting.value = false }
@@ -274,6 +277,9 @@ onMounted(async () => { await refresh(); await action('state'); await scan() })
       </details>
       <details class="rounded-xl bg-neutral-500/5 p-4">
         <summary class="cursor-pointer font-semibold">Voz local · Kokoro y Piper</summary>
+        <p role="status" class="my-2">{{ discord?.voiceStatus || alert }}</p>
+        <Button label="Ver estado de la lectura" @click="action('state')" />
+        <Button label="Detener lectura" @click="action('interrupt')" />
         <label class="my-2 flex flex-col">Interrumpir al oír mi micrófono · {{ state.config.corteVoz || 'apagado' }}
           <input v-model.number="state.config.corteVoz" type="range" min="0" max="100">
         </label>
@@ -281,14 +287,16 @@ onMounted(async () => { await refresh(); await action('state'); await scan() })
         <div class="mt-3 flex flex-col gap-3">
           <label><input v-model="state.config.leerVoz" type="checkbox"> Leer respuestas en voz alta</label>
           <p class="text-sm">Desactiva la voz anterior para evitar que hablen dos voces. Guarda antes de probar.</p>
-          <label><input v-model="state.config.vozNatural" type="checkbox"> Kokoro · Dora en español (CPU)</label>
-          <select v-if="!state.config.vozNatural" v-model.number="state.config.locutor"  class="rounded-lg bg-neutral-500/10 p-2">
+          <label><input v-model="state.config.vozWindows" type="checkbox"> Usar directamente la voz instalada de Windows</label>
+          <p class="text-sm">Si falla Kokoro, se intenta Piper y después Windows. La voz de Windows usa el idioma español si está instalado y solo se aplica al escritorio.</p>
+          <label v-if="!state.config.vozWindows"><input v-model="state.config.vozNatural" type="checkbox"> Kokoro · Dora en español (CPU)</label>
+          <select v-if="!state.config.vozNatural && !state.config.vozWindows" v-model.number="state.config.locutor"  class="rounded-lg bg-neutral-500/10 p-2">
             <option :value="0">Sharvard · Voz 1</option><option :value="1">Sharvard · Voz 2</option>
           </select>
           <label>Velocidad · {{ state.config.velocidad }} %
             <input v-model.number="state.config.velocidad" class="w-full" type="range" min="75" max="135">
           </label>
-          <Button label="Guardar voz y escuchar" :disabled="waiting" @click="save().then(() => action('test'))" />
+          <Button label="Guardar voz y escuchar" :disabled="waiting" @click="save().then(ok => ok && action('test'))" />
         </div>
       </details>
       <details class="rounded-xl bg-neutral-500/5 p-4">
@@ -331,6 +339,13 @@ onMounted(async () => { await refresh(); await action('state'); await scan() })
       <p v-if="status" class="text-sm">{{ status }}</p>
       <label class="flex flex-col gap-2">Nombre
         <input v-model="state.config.nombre" class="rounded-lg bg-neutral-500/10 p-2" maxlength="80">
+      </label>
+      <label>Edad del personaje femenino
+        <input v-model.number="state.config.edad" class="w-20 rounded-lg bg-neutral-500/10 p-2" type="number" min="18" max="99">
+      </label>
+      <label class="flex flex-col gap-2">Ejemplos de cómo quieres que hable
+        <textarea v-model="state.config.muestras" class="min-h-28 rounded-lg bg-neutral-500/10 p-2" maxlength="400" />
+        <small>Usa diálogos breves. Se guardan localmente como ejemplos para el chat personal.</small>
       </label>
       <label class="flex flex-col gap-2">Estilo y voz interior
         <textarea v-model="state.config.vozInterior" class="min-h-24 rounded-lg bg-neutral-500/10 p-2" maxlength="800" />

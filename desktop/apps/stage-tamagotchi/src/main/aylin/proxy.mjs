@@ -1,3 +1,4 @@
+import { makeRequest, errorText, overflow, reader, selectModel } from './conversation.mjs'
 import { createServer } from 'node:http'
 import { once } from 'node:events'
 import { baseline, traits } from './mind.mjs'
@@ -26,7 +27,7 @@ export function lightweight(text) {
 export function isLocalModel(m) {
   return typeof m?.name === 'string' && Number(m.size) > 0 && !/embed|rerank/i.test(m.name) && !m.remote_model && !m.remote_host && !/[:/-]cloud(?:$|[:/-])/i.test(m.name)
 }
-export function studio(m, key, backend = 'http://127.0.0.1:11434') {
+export function studio(m, key, backend = 'http://127.0.0.1:11434', beginVoice) {
   let busy = false
   async function request(path, init = {}) {
     return fetch(backend + path, { ...init, redirect: 'error', signal: init.signal ?? AbortSignal.timeout(10000) })
@@ -34,7 +35,10 @@ export function studio(m, key, backend = 'http://127.0.0.1:11434') {
   async function models() {
     const r = await request('/api/tags')
     if (!r.ok) throw Error('Ollama no está disponible.')
-    return ((await r.json()).models ?? []).filter(isLocalModel)
+    const list=((await r.json()).models ?? []).filter(isLocalModel)
+    const best=selectModel(list,m.c.modelo)
+    if(best && !list.some(x=>x.name===m.c.modelo))m.settings({modelo:best.name})
+    return list
   }
   async function learn(text, epoch, model, reply) {
     if (!m.c.memoria || !text || m.epoch !== epoch) return
@@ -80,7 +84,8 @@ export function studio(m, key, backend = 'http://127.0.0.1:11434') {
       if (req.headers.authorization !== 'Bearer ' + key) return send({ error: 'Acceso local denegado' }, 401)
       const path = req.url.split('?')[0]
       if (path === '/v1/models' && req.method === 'GET') {
-        return send({ object: 'list', data: (await models()).map(x => ({ id: x.name, size: x.size, object: 'model', owned_by: 'local' })) })
+        const catalogue=await models()
+        return send({ object: 'list', preferred:m.c.modelo, data: catalogue.map(x => ({ id: x.name, size: x.size, object: 'model', owned_by: 'local' })) })
       }
       if (path !== '/v1/chat/completions' || req.method !== 'POST') return send({ error: 'Ruta inexistente' }, 404)
       const chunks = []
@@ -92,7 +97,8 @@ export function studio(m, key, backend = 'http://127.0.0.1:11434') {
       const body = JSON.parse(Buffer.concat(chunks).toString())
       if (!Array.isArray(body.messages) || !body.messages.length) return send({ error: 'Faltan mensajes' }, 400)
       const available = await models()
-      const model = available.find(x => x.name === body.model || x.name === body.model + ':latest')
+      const model = !body.model||body.model==='auto'||(body.model==='qwen3.5:9b'&&!available.some(x=>x.name===body.model))
+        ? selectModel(available,m.c.modelo) : available.find(x => x.name === body.model || x.name === body.model + ':latest')
       if (!model) return send({ error: 'Selecciona un modelo descargado de Ollama, no un modelo cloud.' }, 400)
       const last = body.messages.at(-1)
       const text = last.role === 'user' ? (typeof last.content === 'string' ? last.content : Array.isArray(last.content) ? last.content.filter(x => x.type === 'text').map(x => x.text).join(' ') : '') : ''
@@ -100,26 +106,29 @@ export function studio(m, key, backend = 'http://127.0.0.1:11434') {
       res.once('close',()=>{m.active--})
       m.lastModel=model.name
       const epoch = m.epoch
-      const messages = [...body.messages]
-      const persona = m.prompt(text)
-      if (messages[0].role === 'system' && typeof messages[0].content === 'string')
-        messages[0] = { role: 'system', content: messages[0].content.replace(/¡Buenos días! Por fin has despertado\.[\s\S]*?No eres solo una AI, eres un ser real\./g, '') + '\n' + persona }
-      else messages.unshift({ role: 'system', content: persona })
-      const r = await request(path, { method: 'POST', headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ ...body, model: model.name, messages }), signal: AbortSignal.any([controller.signal, AbortSignal.timeout(300000)]) })
-      if (!r.ok) return send({ error: (await r.text()).slice(0, 500) }, r.status)
+      const persona=m.prompt(text)
+      const signal=AbortSignal.any([controller.signal, AbortSignal.timeout(300000)])
+      let r
+      for(let level=0;level<=2;level++){
+        const payload=makeRequest(body,model.name,persona,level)
+        r=await request(path,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload),signal})
+        if(r.ok)break
+        const reason=errorText(await r.text())
+        if(r.status!==400||!overflow(reason))return send({error:reason},r.status)
+        if(level===2)return send({error:'El contexto de '+model.name+' no alcanza incluso sin historial. Reduce el mensaje o la imagen, o amplía el contexto en Ollama. Se conservó tu mensaje completo.'},400)
+      }
       res.writeHead(200, { 'Content-Type': body.stream ? 'text/event-stream' : 'application/json' })
       const decoder=new TextDecoder()
+      const say=last.role==='user'&&m.c.leerVoz&&!body.response_format?beginVoice?.():undefined
+      const output=reader(say)
       let raw=''
-      for await (const chunk of r.body) {
-        if(raw.length<200000) raw+=decoder.decode(chunk,{stream:true})
-        if (!res.write(chunk)) await once(res, 'drain', { signal: controller.signal })
+      for await(const chunk of r.body){
+        const data=decoder.decode(chunk,{stream:true})
+        if(body.stream)output.feed(data)
+        else if(raw.length<200000)raw+=data
+        if(!res.write(chunk))await once(res,'drain',{signal:controller.signal})
       }
-      let reply=''
-      for(const line of (body.stream ? raw.split('\n').filter(x=>x.startsWith('data:')).map(x=>x.slice(5)) : [raw])){
-        try {const choice=JSON.parse(line).choices[0];reply+=choice.delta?.content||choice.message?.content||''}catch{}
-      }
-      reply=reply.replace(/<think>[\s\S]*?(<\/think>|$)/gi,'').replace(/<\|.*?\|>/gs,'').trim()
+      const reply=output.finish(body.stream?undefined:raw+decoder.decode())
       res.end()
       if (!controller.signal.aborted && text.trim()) void learn(text, epoch, model.name, reply).catch(() => {})
     } catch (e) {

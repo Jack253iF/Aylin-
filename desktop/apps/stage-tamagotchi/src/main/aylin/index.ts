@@ -3,9 +3,9 @@ import { setupSocial } from './social'
 import { spawn } from 'node:child_process'
 import { randomBytes } from 'node:crypto'
 import { once } from 'node:events'
-import { existsSync, mkdirSync } from 'node:fs'
+import { existsSync, mkdirSync, readFileSync } from 'node:fs'
 import { homedir } from 'node:os'
-import { join } from 'node:path'
+import { isAbsolute, join } from 'node:path'
 import { defineInvokeHandler } from '@moeru/eventa'
 import { createContext } from '@moeru/eventa/adapters/electron/main'
 import { app, dialog, ipcMain, session } from 'electron'
@@ -60,13 +60,16 @@ export async function startAylinLocal() {
       && !['127.0.0.1', 'localhost', '[::1]'].includes(url.hostname)
     callback({ cancel: remote })
   })
-  const dir = join(homedir(), '.aylin')
+  const dataFile=join(app.getPath('exe'),'..','aylin-home.txt')
+  const folder=existsSync(dataFile) ? readFileSync(dataFile,'utf8').trim() : homedir()
+  if(!isAbsolute(folder))throw Error('Ruta de datos de Aylin inválida.')
+  const dir = join(folder, '.aylin')
   mkdirSync(dir, { recursive: true, mode: 0o700 })
   const mind = new Mind(join(dir, 'memoria.sqlite'))
   const social = setupSocial(mind)
   const cancelPresence = setupPresence(mind, social.say, social.connected)
   const secret = randomBytes(32).toString('hex')
-  const server = studio(mind, secret)
+  const server = studio(mind, secret, undefined, social.begin)
   server.listen(8765, '127.0.0.1')
   try {
     await once(server, 'listening')
@@ -90,9 +93,9 @@ export async function startAylinLocal() {
   const context = createContext(ipcMain).context
   const snapshot = () => ({ config: mind.c, ...mind.state(), reflections: mind.reflections() })
   defineInvokeHandler(context, aylinState, snapshot)
-  defineInvokeHandler(context, cutoff, ()=>mind.c.leerVoz ? mind.c.corteVoz : 0)
+  defineInvokeHandler(context, cutoff, ()=>mind.c.leerVoz && social.active() ? mind.c.corteVoz : 0)
   defineInvokeHandler(context, expression, q=>mind.expression(String(q.text).slice(0,1000)))
-  defineInvokeHandler(context, aylinSettings, (p) => { cancelPresence(); if (p.modelo) mind.lastModel = undefined; mind.settings(p); return snapshot() })
+  defineInvokeHandler(context, aylinSettings, (p) => { cancelPresence(); if (p.modelo) mind.lastModel = undefined; mind.settings(p); if (!mind.c.leerVoz) social.cancel(); return snapshot() })
   defineInvokeHandler(context, aylinForget, (id) => { cancelPresence(); mind.forget(id); return snapshot() })
   defineInvokeHandler(context, aylinRemember, ({ kind, text }) => {
     if (!mind.c.memoria || !['recuerdo', 'entorno'].includes(kind) || (kind === 'entorno' && !mind.c.percepción) || typeof text !== 'string' || !text.trim())

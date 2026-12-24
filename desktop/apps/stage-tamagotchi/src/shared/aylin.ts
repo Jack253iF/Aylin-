@@ -9,6 +9,9 @@ export interface AylinConfig {
   ideasPrivadas: boolean
   iniciativaLibre: boolean
   visionInicio: boolean
+  edad:number
+  muestras:string
+  vozWindows:boolean
   vozNatural: boolean
   franqueza: number
   ocurrencias: number
@@ -80,6 +83,7 @@ export const aylinForget = defineInvokeEventa<AylinState, number | 'all'>('event
 export const aylinRemember = defineInvokeEventa<AylinState, { kind: 'recuerdo' | 'entorno', text: string }>('eventa:invoke:aylin:remember')
 export interface SocialState {
   status: string
+  voiceStatus?:string
   joined: boolean
   bot: string
   selected: string

@@ -1,8 +1,45 @@
 # Aylin — escritorio local
 
-**Versión 0.8.0 · Windows 10/11 x64 · Español por defecto**
+**Versión 0.8.1 · Windows 10/11 x64 · Español por defecto**
 
 Aylin es una compañera digital personal basada en el escritorio de código abierto de AIRI, conservando su avatar, chat, voz, selector de modelo y ajustes. Esta edición no requiere una cuenta de AIRI, créditos Flux ni suscripción. La generación de texto se realiza mediante Ollama instalado en la misma computadora.
+
+## 0.8.1 · Recuperar el chat y la lectura en Windows
+
+**Si actualizas una instalación portátil**, cierra Aylin desde la bandeja y conserva el lanzador y el directorio de datos. Instala sobre la carpeta que contiene el Aylin.exe que realmente usas. El script admite rutas distintas para la aplicación y la memoria. El directorio de datos es el padre de `.aylin`, nunca el propio archivo SQLite. Haz una copia de la carpeta de datos con Aylin cerrada antes de actualizar.
+
+Para la instalación estándar ejecuta `Instalar-Aylin.ps1` igual que antes. Para la portátil en E: puedes localizar primero el ejecutable con PowerShell. Si aparecen varias rutas, comprueba cuál utiliza tu acceso directo. No selecciones una carpeta de compilación temporal.
+
+```powershell
+Get-ChildItem -LiteralPath 'E:\Locales IA\Aylin' -Filter 'Aylin.exe' -Recurse -File |
+  Select-Object -ExpandProperty FullName
+```
+
+Desde la raíz del repositorio actualizado, usa el procedimiento siguiente cuando haya un único ejecutable instalado fuera de las compilaciones. Si tu instalación usa un script personalizado para compilar, aplica estos mismos cambios en ese procedimiento.
+
+```powershell
+$base = 'E:\Locales IA\Aylin'
+$exe = @(Get-ChildItem -LiteralPath $base -Filter 'Aylin.exe' -Recurse -File |
+  Where-Object { $_.FullName -notmatch '\\(dist|out|node_modules|win-unpacked)\\' })
+if ($exe.Count -ne 1) { throw 'Revisa el destino de tu lanzador antes de actualizar.' }
+$datos = Join-Path $base 'datos\home'
+if (!(Test-Path (Join-Path $datos '.aylin\memoria.sqlite'))) { throw 'Comprueba la ruta de memoria anterior.' }
+.\Instalar-Aylin.ps1 -InstallDir $exe[0].DirectoryName -DataHome $datos -NoShortcuts
+```
+
+El instalador usa Node 24 y pnpm 11.24.0. Conserva el perfil real de Windows al compilar. El indicador `-DataHome` guarda una ruta en `aylin-home.txt` junto al ejecutable y dirige la memoria cognitiva, sin redirigir todas las cachés de Windows. Conserva tu lanzador portátil para el resto del perfil. La instalación usa Internet para las dependencias y desactiva la nube de Ollama en la configuración del perfil de instalación. Reinicia Ollama si se solicita.
+
+### Prueba de cinco minutos
+
+Para comprobar el modelo desde la raíz del repositorio con Ollama abierto, ejecuta `node tests/comprobar-ollama.mjs qwen3-vl:8b`. También admite otro nombre instalado o ninguno para elegir uno disponible. Usa tres mensajes sintéticos y una memoria temporal independiente. No descarga nada, no activa el micrófono y no modifica tu diario. Comprueba la lectura en la aplicación.
+
+1. Abre **Ajustes → Mente de Aylin**. Pulsa **Detectar de nuevo** y selecciona `qwen3-vl:8b` si está instalado. Pulsa **Usar este modelo**. La lista procede de Ollama. No se descarga automáticamente un modelo ni se exige qwen3.5:9b.
+2. Inicia un chat nuevo y escribe «uh». Después continúa una conversación larga. Si el servicio rechaza el contexto, Aylin reintenta con menos historial y ejemplos. El último mensaje y su imagen permanecen completos. Si ese mensaje solo ya supera lo que cabe, recibirás un aviso en español. Prueba con una imagen más pequeña o menos texto antes de elevar el contexto de Ollama.
+3. En **Voz local**, activa **Leer respuestas en voz alta**. Para aislar problemas prueba primero **Usar directamente la voz instalada de Windows**. Pulsa **Guardar voz y escuchar**. Luego quita esa selección y prueba Kokoro. Consulta **Ver estado de la lectura** para comprobar cuál respondió. Evita encender a la vez el sintetizador heredado del avatar. La prueba local usa el dispositivo de salida predeterminado de Windows.
+4. Escribe «Cuéntame qué te parece mi idea de dormir dos horas y trabajar todo el día». Comprueba que la respuesta se escucha una sola vez. Si el programa dice que terminó y no oyes nada, revisa la salida y el mezclador de Windows. Si muestra un fallo, conserva el mensaje completo.
+5. En **Personalidad** ajusta la edad y los ejemplos de diálogo antes de guardar. Son ejemplos de estilo locales que se incorporan a la conversación cuando hay espacio. No entrenan los pesos de Ollama. Las muestras privadas de escritorio no se envían a Discord. La edad corresponde a un personaje de ficción.
+
+El botón **Detener lectura** cancela la cola. La lectura de escritorio se alimenta de la respuesta del chat local. Una operación de herramientas o una respuesta estructurada puede no generar lectura. Si el micrófono corta la voz al oír los altavoces, prueba sensibilidad cero y auriculares.
 
 ## 0.8 · Prueba de hoy
 

@@ -1,5 +1,4 @@
 <script setup lang="ts">
-import { splitSpeech } from './speech-parts.mjs'
 import { cutoff, expression, social } from '../shared/aylin'
 import type { ArtistrySyncPayload } from '@proj-airi/stage-shared'
 
@@ -128,6 +127,7 @@ const speakLocal = useElectronEventaInvoke(social)
 const readCutoff = useElectronEventaInvoke(cutoff)
 const localMic = useSettingsAudioDevice()
 const readGesture = useElectronEventaInvoke(expression)
+let stopMic: (()=>void) | undefined
 const localStop = new BroadcastChannel('aylin-stop-reading')
 function stopReadingClick(event: Event) {
   if (event.target instanceof Element && event.target.closest('[data-testid="stop-speaking-button"]')) {
@@ -447,10 +447,6 @@ onMounted(async () => {
 
   await chatStore.initialize(syncedPinia)
   if (windowContext.leadership === "leader-only") {
-    const phrases = new WeakMap<object, { buffer: string, spoken: number }>()
-    let playback = Promise.resolve()
-    let generation = 0
-    let activeTurn: string | undefined
     let mutedTurn = false
     let threshold = 0
     function watchMic() {
@@ -485,46 +481,28 @@ onMounted(async () => {
       }
       return close
     }
+    let closeMic: (()=>void) | undefined
     localStop.onmessage = () => {
       mutedTurn = true
-      generation++
+      closeMic?.()
+      closeMic=undefined
       void speakLocal({ op:'interrupt' }).catch(()=>{})
     }
-    chatStore.onBeforeMessageComposed(async (_message, context) => {
-      if (context.speaks === false) return
-      mutedTurn = false
-      void readCutoff().then(n=>{ threshold=n }).catch(()=>{threshold=0})
-      activeTurn = context.turnId
-      generation++
-      void speakLocal({ op: 'interrupt' }).catch(() => {})
-    })
-    function enqueue(text: string) {
-      const ticket = generation
-      if (!text.trim()) return
-      playback = playback.then(async () => {
-        if (ticket !== generation) return
-        let close: (()=>void) | undefined
-        try { close=watchMic() } catch { /* Audio unavailable. Keep manual interruption. */ }
-        try { await speakLocal({ op: 'read', text }) }
-        finally { close?.() }
-      }).catch(() => {})
-    }
-    chatStore.onTokenLiteral(async (piece, context) => {
-      if (mutedTurn || context.speaks === false || (activeTurn && context.turnId !== activeTurn)) return
-      const turn = phrases.get(context) ?? { buffer: '', spoken: 0 }
-      phrases.set(context, turn)
-      turn.buffer += piece
-      const {pieces,rest}=splitSpeech(turn.buffer)
-      for(const part of pieces)enqueue(part)
-      turn.spoken+=pieces.length
-      turn.buffer=rest
-    })
-    chatStore.onAssistantMessage(async (_message, text, context) => {
-      if (mutedTurn || context.speaks === false || (activeTurn && context.turnId !== activeTurn)) return
-      const turn = phrases.get(context)
-      for(const part of splitSpeech(turn?.spoken ? turn.buffer : text || turn?.buffer || '',true).pieces)enqueue(part)
-      phrases.delete(context)
-    })
+    let polling=false
+    const timer=setInterval(async()=>{
+      if(polling)return
+      polling=true
+      try {
+        threshold=localMic.listening ? await readCutoff() : 0
+        if(threshold && !closeMic){
+          mutedTurn=false
+          closeMic=watchMic()
+        }
+        if(!threshold){closeMic?.();closeMic=undefined}
+      } catch { closeMic?.();closeMic=undefined }
+      finally { polling=false }
+    },220)
+    stopMic=()=>{clearInterval(timer);closeMic?.()}
   }
 
   await fullStageRuntime?.initialize()
@@ -541,6 +519,7 @@ watch(themeColorsHueDynamic, () => {
 }, { immediate: true })
 
 onUnmounted(() => {
+  stopMic?.()
   localStop.close()
   document.removeEventListener('click',stopReadingClick,true)
   window.removeEventListener('aylin-request-expression',requestGesture)

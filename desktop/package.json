@@ -12,7 +12,8 @@
   },
   "license": "MIT",
   "scripts": {
-    "postinstall": "pnpm exec simple-git-hooks && pnpm run build:packages",
+    "hooks:dev": "pnpm exec simple-git-hooks",
+    "postinstall": "pnpm run build:packages",
     "dev": "pnpm -r -F @proj-airi/stage-web dev",
     "dev:ui": "pnpm -rF @proj-airi/stage-ui run story:dev",
     "dev:web": "pnpm -rF @proj-airi/stage-web run dev",

@@ -1,6 +1,9 @@
 # Instalación/actualización única en Windows 10/11 x64.
 # Ejecutar en PowerShell desde la raíz del repositorio. No requiere administrador.
+param([string]$InstallDir, [string]$DataHome, [switch]$NoShortcuts)
 $ErrorActionPreference = 'Stop'
+if ($InstallDir -and ![IO.Path]::IsPathRooted($InstallDir)) { throw 'InstallDir debe ser una ruta absoluta.' }
+if ($DataHome -and ![IO.Path]::IsPathRooted($DataHome)) { throw 'DataHome debe ser una ruta absoluta.' }
 $root = $PSScriptRoot
 $source = Join-Path $root 'desktop'
 if (-not (Test-Path $source)) { throw 'Falta la carpeta desktop. Descarga el repositorio completo.' }
@@ -29,26 +32,49 @@ if ($changed) {
 }
 
 # Install and compile only during setup. Never use these commands to launch the app.
+$oldCI = $env:CI
+$oldNodeOptions = $env:NODE_OPTIONS
 Push-Location $source
 try {
+  $env:CI = 'true'
+  $version = (& pnpm --version | Select-Object -Last 1)
+  if ($version -ne '11.24.0') { throw "Se requiere pnpm 11.24.0. Detectado $version. Ejecuta npm install -g pnpm@11.24.0." }
+  $profileDir = [Environment]::GetFolderPath('UserProfile')
+  if ($profileDir -and $profileDir -ne $env:USERPROFILE) {
+    Write-Warning 'Perfil personalizado detectado. Turbo requiere el perfil original. Usa -DataHome para los datos de Aylin.'
+  }
   $env:SHERPAW_BUNDLE_MODELS = 'true'
   $env:NODE_OPTIONS = '--max-old-space-size=6144'
   $env:SENTRY_AUTH_TOKEN = ''
   $env:CSC_IDENTITY_AUTO_DISCOVERY = 'false'
+  Write-Host 'Preparando dependencias y paquetes con pnpm 11.24.0. Los enlaces iniciales de dist se verifican al terminar.'
   & pnpm install --frozen-lockfile
-  if ($LASTEXITCODE -ne 0) { throw 'No se pudieron instalar las dependencias.' }
+  if ($LASTEXITCODE -ne 0) { throw 'Fallo de pnpm install o build:packages. Si Turbo indica Global config path not found, usa el USERPROFILE original.' }
+  foreach ($pkg in @('packages/cap-vite','packages/server-runtime','services/computer-use-mcp')) {
+    if (!(Test-Path "$pkg/dist/bin/run.mjs")) {
+      Write-Host "Preparando binario de $pkg"
+      & pnpm --dir $pkg run build
+      if ($LASTEXITCODE -ne 0 -or !(Test-Path "$pkg/dist/bin/run.mjs")) { throw "No se genero $pkg/dist/bin/run.mjs" }
+    }
+  }
   & pnpm -F '@proj-airi/stage-tamagotchi' run build
   if ($LASTEXITCODE -ne 0) { throw 'No se pudo compilar Aylin.' }
   & pnpm -F '@proj-airi/stage-tamagotchi' exec electron-builder --win --x64 --dir --publish never
   if ($LASTEXITCODE -ne 0) { throw 'No se pudo empaquetar Aylin.exe.' }
-} finally { Pop-Location }
+} finally { Pop-Location; $env:CI = $oldCI; $env:NODE_OPTIONS = $oldNodeOptions }
 
 $built = Join-Path $source 'apps\stage-tamagotchi\dist\win-unpacked'
 if (-not (Test-Path (Join-Path $built 'Aylin.exe'))) { throw 'No se encontro Aylin.exe en la salida de compilacion.' }
-$install = Join-Path $env:LOCALAPPDATA 'Programs\Aylin'
+$install = if ($InstallDir) { [IO.Path]::GetFullPath($InstallDir) } else { Join-Path $env:LOCALAPPDATA 'Programs\Aylin' }
+if ($install.TrimEnd('\') -eq ([IO.Path]::GetPathRoot($install)).TrimEnd('\')) { throw 'Elige una carpeta exclusiva para Aylin.' }
 New-Item -ItemType Directory -Force -Path $install | Out-Null
 Copy-Item -Path (Join-Path $built '*') -Destination $install -Recurse -Force
 $exe = Join-Path $install 'Aylin.exe'
+if ($DataHome) {
+  $homePath = [IO.Path]::GetFullPath($DataHome)
+  New-Item -ItemType Directory -Force -Path $homePath | Out-Null
+  [IO.File]::WriteAllText((Join-Path $install 'aylin-home.txt'), $homePath, (New-Object System.Text.UTF8Encoding($false)))
+}
 $moduleDir = Join-Path $install 'companion'
 New-Item -ItemType Directory -Force -Path $moduleDir | Out-Null
 foreach ($file in @('bridge.mjs','social-memory.mjs','policy.mjs','package.json','package-lock.json','voice.py','controls.ps1','install.py')) {
@@ -70,6 +96,7 @@ try {
   & .\env\Scripts\python.exe install.py
   if ($LASTEXITCODE -ne 0) { throw 'No se pudieron descargar las voces y el reconocimiento local.' }
 } finally { Pop-Location }
+if ($NoShortcuts) { Write-Host "Listo. Ejecutable en $exe"; return }
 $wsh = New-Object -ComObject WScript.Shell
 foreach ($link in @((Join-Path ([Environment]::GetFolderPath('Desktop')) 'Aylin.lnk'), (Join-Path ([Environment]::GetFolderPath('Programs')) 'Aylin.lnk'))) {
   $shortcut = $wsh.CreateShortcut($link)
