@@ -1,3 +1,4 @@
+import { spoken } from '../../../../../../companion/policy.mjs'
 // One queue per desktop. A new reply invalidates every queued part of the previous one.
 export function playback(config,local,windows,stop,report){
   let generation=0, queue=Promise.resolve(), active=false
@@ -15,7 +16,7 @@ export function playback(config,local,windows,stop,report){
     return text=>{
       queue=queue.then(async()=>{
         if(failed||generation!==id||(!test&&!config().leerVoz))return
-        const line=text.replace(/https?:\/\/\S+|[*_`#]/g,'').trim()
+        const line=spoken(text.replace(/https?:\/\/\S+|[*_`#]/g,'').trim())
         if(!line)return
         const order=preferred==='Qwen'?['Qwen',...(config().vozNatural?['Kokoro']:[]),'Piper','Windows']:preferred==='Kokoro'?['Kokoro','Piper','Windows']:preferred==='Piper'?['Piper','Windows']:['Windows']
         active=true

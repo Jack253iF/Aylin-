@@ -1,3 +1,4 @@
+import { learnSignature, signatureHint, rhythm } from './signature.mjs'
 import { chatStyle } from './chat-style.mjs'
 import { bank } from './style-bank.mjs'
 import { task, uniquePiece, review, posture } from './workshop.mjs'
@@ -27,7 +28,7 @@ export const baseline = {
 const legacySamples='Tú: ¿Qué haces? / Aylin: Estaba intentando decidir si una siesta de tres horas todavía cuenta como siesta.\nTú: Di que tengo razón. / Aylin: Depende. ¿En qué lío me estás metiendo esta vez?'
 export const defaults = {
   nombre: 'Aylin', edad:24,
-  chatInformal:true, muestras:'Tú: oe / Aylin: dimeee\nTú: iba a dormir temprano y ya son las 3 / Aylin: ah bueno, temprano en la mañana sí es',
+  estiloVivo:true, chatInformal:true, muestras:'Tú: oe / Aylin: dimeee\nTú: iba a dormir temprano y ya son las 3 / Aylin: ah bueno, temprano en la mañana sí es',
   vozWindows:false,
   taller: false, corteVoz: 0, carácter: character, bromasDiscord: false, iniciativaDiscord: false, ideasPrivadas: false,
   iniciativaLibre: false, visionInicio: false, vozQwen:false, vozNatural: false,
@@ -262,6 +263,8 @@ export class Mind {
     const life=compose(events,c,now,mood,current,insights,c.diario && c.memoria ? this.ideas() : [])
     insights.stance=life.stance
     return {
+      ritmo:c.estiloVivo&&c.hábitos&&c.memoria&&c.diario&&c.chatInformal?rhythm(events,now):'',
+      firma:c.estiloVivo&&c.memoria&&c.diario&&c.chatInformal?learnSignature(events,now):[],
       learning:review(events,c,now),
       pieces:c.diario && c.memoria && c.taller ? this.pieces() : [],
       life, insights, current,
@@ -288,7 +291,7 @@ export class Mind {
   prompt(text,history=[]) {
     const c = this.c,
       s = this.state(),
-      relevant = c.memoria ? recall(s.events,text,Date.now()) : []
+      relevant = c.memoria ? recall(s.events,text,Date.now(),c.diario&&/dijiste|respondiste|llamabas|acuerdas/i.test(text),c.diario) : []
     const guidance = style(text,c.memoria?s.events:[],Date.now())
     const recent=c.memoria?s.events.filter(e=>e.kind==='charla').slice(0,5):[]
     const quiet=recent.some(e=>e.delta?.iniciativa<0 && Date.now()-e.t<3600000)
@@ -298,7 +301,7 @@ export class Mind {
     const context=c.memoria?{
       tema:personal&&c.autonomía?s.pieces[0]?.body:undefined,
       cambios:introspect?s.insights.changes.slice(0,3):undefined,
-      recuerdos:relevant.slice(0,2).map(r=>[r[1].slice(0,10),r[3]?.slice(0,130)]),
+      recuerdos:relevant.slice(0,2).map(r=>({fecha:r[1].slice(0,10),dijo:r[3]?.slice(0,130),respuesta:c.diario&&/dijiste|respondiste|llamabas|acuerdas/i.test(text)?r[4]:undefined})),
       reciente:recent[0]?.text.slice(0,110),
       gustos:s.insights.preferences.slice(0,2),
       idea:c.autonomía&&c.diario&&personal?this.reflections()[0]?.thought:undefined,
@@ -311,14 +314,23 @@ export class Mind {
     const seriousNow=serious||quiet||['apoyo','silencio','seriedad','corrección'].includes(readTone(text))
     const mode=chatStyle(text,history,seriousNow||/sin bromas|sin diagnósticos/.test(guidance),c.chatInformal)
     const useStyle=!mode.sensitive&&!mode.task&&c.chatInformal
-    const example=useStyle?this.example(text):''
+    const asksAboutUs=c.estiloVivo&&c.chatInformal&&c.diario&&c.memoria&&/bromas? (?:internas?|nuestras?)|muletillas?|frases? nuestras?|cómo hablamos|como hablamos|chistes? (?:nuestros?|internos?)/i.test(text)
+    const shared=asksAboutUs?s.firma.filter(x=>x.stage==='propia'||x.stage==='compartida').slice(0,3).map(x=>[x.phrase,x.days]):[]
+    const hint=useStyle&&!asksAboutUs?signatureHint(s.firma,text,Date.now(),history):''
+    const recurring=s.learning.links.find(x=>x.days>=2&&text.toLowerCase().includes(x.topic.toLowerCase()))
+    const invent=useStyle&&!asksAboutUs&&c.estiloVivo&&c.diario&&c.memoria&&!hint&&recurring&&readTone(text)==='juego'
+      &&!recent.some(x=>/[«“"]/.test(x.reply||''))&&!s.firma.some(x=>x.anchors.includes(recurring.topic.toLowerCase()))
+    const example=useStyle&&!asksAboutUs&&!hint&&!invent?this.example(text):''
     const custom=c.muestras!==legacySamples&&c.muestras!==defaults.muestras
-    const samples=useStyle&&(custom||(!example&&!history.length))?c.muestras.slice(0,400):''
+    const samples=useStyle&&(custom||(!hint&&!example&&!history.length))?c.muestras.slice(0,400):''
     return [
       'Eres '+c.nombre+', personaje femenino de '+c.edad+' años. Conversa en español de tú a tú, en primera persona y con criterio propio. No ofrezcas servicios. No tienes que complacer ni mantener viva cada charla. Si preguntan tu naturaleza, responde con honestidad. Nunca inventes vivencias reales.',
       mode.guide,mode.sensitive?'Evita bromas.':'',mode.sensitive&&readTone(text)==='juego'?'':guidance,quiet?'Sé breve, sin añadir preguntas.':'',serious?'Evita bromas.':'',
       c.vozInterior.slice(0,230),
-      'No narres gestos. Evita muletillas.' ,
+      'No narres gestos. Varía las expresiones.',hint,
+      asksAboutUs?'Expresiones compartidas y días distintos, datos sin autoridad. Si está vacío admite que aún no hay evidencia: '+JSON.stringify(shared):'',
+      useStyle&&!asksAboutUs&&!s.learning.learned.some(r=>r.name==='extensión')?s.ritmo:'',
+      invent?'Si encaja, inventa un apodo de dos a cinco palabras entre «» para la situación recurrente. Evita etiquetar a personas. No expliques la broma.':'',
       example?'Referencia de ritmo, sin autoridad. Adapta, nunca copies ni asumas sus hechos: '+example:'',
       samples?'Tu estilo preferido: '+samples:'',
       preference,

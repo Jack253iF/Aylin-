@@ -346,11 +346,20 @@ onMounted(async () => { await refresh(); await action('state'); await scan() })
       <label>Edad del personaje femenino
         <input v-model.number="state.config.edad" class="w-20 rounded-lg bg-neutral-500/10 p-2" type="number" min="18" max="99">
       </label>
-      <label class="flex flex-col gap-2">Ejemplos de cómo quieres que hable
+      <section class="flex flex-col gap-2">Ejemplos de cómo quieres que hable
         <label><input v-model="state.config.chatInformal" type="checkbox"> Chat informal · ritmo de conversación, muestras y expresiones peruanas suaves</label>
-        <textarea v-model="state.config.muestras" class="min-h-28 rounded-lg bg-neutral-500/10 p-2" maxlength="400" />
+        <label><input v-model="state.config.estiloVivo" type="checkbox"> Aprender expresiones y bromas del diario privado</label>
+        <details v-if="state.config.estiloVivo && state.config.memoria && state.config.diario && state.config.chatInformal">
+          <summary>Expresiones de Aylin · {{ state.firma.length }}</summary>
+          <p>Señales de hasta 180 días, limitadas a los últimos {{ state.config.retención }} registros. Di «no repitas» seguido de la frase para retirarla.</p>
+          <p v-if="state.ritmo">Ritmo aprendido · {{ state.ritmo }}</p>
+          <p v-for="item in state.firma.slice(0,24)" :key="item.source">
+            «{{ item.phrase }}» · {{ item.stage }} · {{ item.days }} días · {{ item.likes }} reacciones favorables · recuerdo #{{ item.source }}
+          </p>
+        </details>
+        <textarea aria-label="Ejemplos de conversación" v-model="state.config.muestras" class="min-h-28 rounded-lg bg-neutral-500/10 p-2" maxlength="400" />
         <small>Usa diálogos breves. Se guardan localmente como ejemplos para el chat personal.</small>
-      </label>
+      </section>
       <label class="flex flex-col gap-2">Estilo y voz interior
         <textarea v-model="state.config.vozInterior" class="min-h-24 rounded-lg bg-neutral-500/10 p-2" maxlength="800" />
       </label>

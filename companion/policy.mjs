@@ -74,3 +74,17 @@ export function sanitizeQuip(text) {
   if(!s||s.length>90||s.split(/\s+/).length>13||/[?¿@\n\d]|idiota|imbécil|cállate|odio|quiero morir|culpa|necesito que/i.test(s))return ''
   return s
 }
+
+// Keep expressive spelling in chat. Normalize only the string sent to speech.
+export function spoken(input){
+  const laugh=/\b(?:j[aeiu]){2,}j?\b|\b(?:ja?js){1,}a?\b|\bxd+\b/giu
+  const amused=/😂|🤣|😆|\b(?:ja){2,}|\bxd+\b/iu.test(input)
+  const line=input.replace(laugh,' ')
+    .replace(/\p{Extended_Pictographic}|\p{Emoji_Modifier}|[\u200d\ufe0f\u20e3]|\p{Regional_Indicator}/gu,' ')
+    .replace(/([aeiouáéíóúñys])\1{2,}/giu,'$1')
+    .replace(/\b(holaa|dimee|buenoo|sii|noo|oyee|volvistee|cuentaa)\b/giu,w=>w.toLowerCase()==='sii'?'sí':w.slice(0,-1))
+    .replace(/\b(?:tmb|tbm)\b/gi,'también').replace(/\b(?:pq|xq)\b/gi,'porque')
+    .replace(/\s+/g,' ').replace(/\s+([.,!?])/g,'$1').replace(/^[.,;: ]+/,'').trim()
+  if(/[\p{L}\p{N}]/u.test(line))return line
+  return amused?'Ja, ja.':/🥹|😭/.test(input)?'Ay…':''
+}

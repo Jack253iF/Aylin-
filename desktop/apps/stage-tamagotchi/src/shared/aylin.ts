@@ -10,6 +10,7 @@ export interface AylinConfig {
   iniciativaLibre: boolean
   visionInicio: boolean
   edad:number
+  estiloVivo:boolean
   chatInformal:boolean
   muestras:string
   vozWindows:boolean
@@ -43,6 +44,8 @@ export interface AylinConfig {
   retención: number
 }
 export interface AylinState {
+  ritmo:string
+  firma:{phrase:string,source:number,days:number,likes:number,stage:string}[]
   learning: {
     learned:{name:string,rule:string,source:number}[]
     errors:{source:number,t:number,topics:string[]}[]

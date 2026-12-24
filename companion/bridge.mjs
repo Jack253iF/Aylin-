@@ -4,7 +4,7 @@ import { spawn } from 'node:child_process'
 import { createInterface } from 'node:readline'
 import { Readable } from 'node:stream'
 import { join } from 'node:path'
-import { socialCommand, comeback, publicStyle, conversationalTurn, sanitizeQuip, cadence, phrases, clean, decide, local, socialPrompt } from './policy.mjs'
+import { spoken, socialCommand, comeback, publicStyle, conversationalTurn, sanitizeQuip, cadence, phrases, clean, decide, local, socialPrompt } from './policy.mjs'
 const send = data => process.stdout.write(JSON.stringify(data)+'\n')
 const noteFile=join(import.meta.dirname,'discord-notes.sqlite')
 let notes
@@ -112,7 +112,9 @@ async function response(text,user,requireConsent=false,quip=false){
 }
 async function speak(text,g,user){
   const turn=outputTurn, key=revoked.get(user)
-  const pcm=await audio('pcm',{text})
+  const line=spoken(text)
+  if(!line)return
+  const pcm=await audio('pcm',{text:line})
   if(g!==generation||!conn||turn!==outputTurn||(user&&(!consent.has(user)||key!==revoked.get(user))))return
   player.play(voice.createAudioResource(Readable.from([Buffer.from(pcm,'base64')]),{inputType:voice.StreamType.Raw}))
 }

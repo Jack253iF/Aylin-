@@ -37,10 +37,10 @@ export function episodes(events) {
 function importance(e){
   return (e.kind==='recuerdo'?3:0)+(/recuerda|importante|primera vez|por fin|mañana/i.test(e.text)?2:0)+(e.tone&&e.tone!=='neutral'?1:0)
 }
-export function recall(events,text,now){
+export function recall(events,text,now,withReplies=false,withNotes=true){
   const query=terms(text),df=new Map()
   const rows=events.filter(e=>e.kind!=='entorno').map(e=>{
-    const keys=terms([e.text,e.note,...e.topics].join(' '))
+    const keys=terms([e.text,withReplies?e.reply:'',withNotes?e.note:'',...e.topics].join(' '))
     for(const k of keys)df.set(k,(df.get(k)||0)+1)
     return {e,keys}
   })

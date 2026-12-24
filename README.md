@@ -1,8 +1,31 @@
 # Aylin — escritorio local
 
-**Versión 0.9.1 · Windows 10/11 x64 · Español por defecto**
+**Versión 0.9.2 · Windows 10/11 x64 · Español por defecto**
 
 Aylin es una compañera digital personal basada en el escritorio de código abierto de AIRI, conservando su avatar, chat, voz, selector de modelo y ajustes. Esta edición no requiere una cuenta de AIRI, créditos Flux ni suscripción. La generación de texto se realiza mediante Ollama instalado en la misma computadora.
+
+## 0.9.2 · Expresiones compartidas
+
+Abre **Mente de Aylin → Expresiones de Aylin**. Mantén activados Memoria, Diario, Chat informal y Aprender expresiones. Para adaptar la extensión también se requiere Hábitos. El panel muestra hasta 24 expresiones, su origen y las reacciones detectadas. Solo se usa el diario privado del escritorio. El bot de Discord no recibe estas frases.
+
+- En una conversación de broma sobre un tema repetido en días distintos, el modelo puede inventar un apodo para la situación. Si se ríen de algo ocasional, también se evalúan frases cortas de sus respuestas.
+- La reacción del turno siguiente cuenta si llega dentro de 30 minutos y los registros son consecutivos. Una risa es una pista débil. Un «me encantó» o repetir la frase tiene más peso. Las señales se atenúan con el tiempo. Es una estimación y puede confundir una reacción irónica.
+- Una frase con apoyo repetido en dos días distintos puede volverse propia. Las compartidas y propias se sugieren de una en una, tras dos días sin usarlas, cuando coincide el tema y el tono lo permite. El modelo decide si encajan. Pregunta «¿qué bromas internas tenemos?» para consultar las que reconoce.
+- Para retirar una expresión, escribe «no repitas» seguido de la frase. Esto deja de recomendarla mientras se conserve el rechazo. No es un filtro literal de lo que el modelo puede generar. Para borrar los datos usa los controles del diario.
+- Si en al menos tres días de los últimos 90 apruebas explícitamente cómo contestó, por ejemplo «así sí me gusta cómo respondes», se compara la longitud de las respuestas de hasta cinco días recientes. Una mayoría orienta el ritmo de la charla. Las preferencias explícitas de extensión tienen prioridad.
+- La voz suaviza risas, emojis y vocales prolongadas sin cambiar el texto del chat. La pronunciación efectiva depende de la voz instalada.
+
+El aprendizaje se recalcula a partir de los registros conservados. Desactivar la función suspende su uso y borrar las fuentes elimina su contribución. Horizonte máximo de 180 días sujeto al límite de registros (500 por defecto, entre 20 y 3000). A 20 registros diarios, 500 cubren unos 25 días. Aumentar el límite requiere más procesamiento y no recupera registros eliminados. No hay entrenamiento de pesos, ejecución de código generado ni un segundo modelo.
+
+### Prueba opcional de cinco turnos en Ollama
+
+Desde la raíz del proyecto con Node 24 y Ollama en marcha, ejecuta lo siguiente para probar el comportamiento sin tocar tu diario.
+
+```powershell
+node tests/comprobar-ollama.mjs qwen3-vl:8b --historia
+```
+
+La prueba usa SQLite en memoria y dos anécdotas ficticias. Muestra las respuestas y los tiempos del modelo. Revisa si reconoce el apodo de la impresora, cambia de tono al solicitar ayuda y deja de recomendar la expresión retirada. El resultado del modelo requiere evaluación humana. No reproduce audio.
 
 ## 0.9.1 · Chat informal
 
