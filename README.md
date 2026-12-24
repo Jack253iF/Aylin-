@@ -1,8 +1,34 @@
 # Aylin — escritorio local
 
-**Versión 0.9.2 · Windows 10/11 x64 · Español por defecto**
+**Versión 1.0.0 · Windows 10/11 x64 · Español por defecto**
 
 Aylin es una compañera digital personal basada en el escritorio de código abierto de AIRI, conservando su avatar, chat, voz, selector de modelo y ajustes. Esta edición no requiere una cuenta de AIRI, créditos Flux ni suscripción. La generación de texto se realiza mediante Ollama instalado en la misma computadora.
+
+## 1.0 · Autocrítica y taller en tu ausencia
+
+Las dos opciones nuevas están desactivadas de fábrica. Abre **Mente de Aylin**, marca las que quieras y pulsa **Guardar ajustes**. Para ver cambios pulsa **Actualizar**. No hace falta instalar otro modelo ni cambiar la carpeta de datos.
+
+### Aprender de las conversaciones
+
+Con memoria y diario, el panel revisa hasta ocho respuestas breves y recientes del último mes. Detecta tres inicios repetidos, tres ofertas de servicio, tres acuerdos automáticos o cuatro cierres con pregunta. Son indicios aproximados, no un juicio sobre la calidad de la conversación.
+
+Activa **Chat informal** y **Probar ajustes de conversación reversibles** para permitir un ensayo a la vez. El sistema solo selecciona entre instrucciones fijas de estilo. No cambia código, permisos, datos del modelo ni los controles de la computadora. Las tareas y conversaciones delicadas detectadas no reciben el ensayo.
+
+- Si te gustó el cambio, responde «así sí». Dos aprobaciones en turnos consecutivos a respuestas de prueba permiten adoptar la pauta. Se cuenta el registro siguiente dentro de 30 minutos. Una risa aislada no es un voto.
+- Di «así no» o «prefiero como antes» inmediatamente después para revertirlo. También se retira si tras seis intentos faltan aprobaciones. El periodo de pausa es de siete días desde el último intento.
+- Desmarca **Probar ajustes de conversación reversibles** y guarda para reiniciar la evaluación. No borra el diario. El aprendizaje se reconstruye a partir de la evidencia conservada durante un máximo de 30 días.
+
+### Tener una sorpresa al volver
+
+Activa memoria, diario, **Permitir proyectos creativos propios**, **Guardar ideas creativas en las pausas aunque no intervenga** y **Avanzar en privado tras cinco minutos de ausencia**. Guarda y deja Aylin abierta. Para mantener el resto de las intervenciones en privado, desactiva la iniciativa pública. No desactives el bloqueo de seguridad del PC.
+
+El taller usa el modelo local para un boceto, un giro y un resultado. Mantiene una restricción creativa durante las tres etapas y la cambia en el siguiente proyecto. Respeta el horario de silencio, las pausas, Discord, el bloqueo y el límite de seis etapas automáticas en 24 horas. El intervalo entre etapas es al menos 15 minutos y puede ser mayor según tus ajustes. No hay aviso ni lectura en voz alta de las etapas generadas en ausencia. Los borradores se ven en el taller.
+
+Para probarlo hoy, guarda y pulsa **Avanzar una etapa** tres veces, esperando cada respuesta. Si un resultado se descarta, repite esa etapa. En el chat pregunta «¿Qué hiciste mientras no estaba?» o «Sorpréndeme». Aylin recibe el último resultado terminado disponible. El modelo decide cómo presentarlo. **Borrar taller** elimina las piezas, no las conversaciones anteriores donde se comentaron.
+
+### Filtros y alcance
+
+La memoria de Aylin descarta turnos con indicadores de posibles secretos, correos, números largos, enlaces y peticiones como «no guardes esto». Algunos textos legítimos también pueden descartarse. Las piezas y reflexiones pasan controles adicionales de instrucciones sospechosas, manipulación, caracteres invisibles y repeticiones. Los filtros son heurísticos y no garantizan confidencialidad. No introduzcas secretos. El turno actual sigue llegando a Ollama para poder contestar. Estos controles no borran datos históricos ni sustituyen los controles del historial del chat. El ritmo, las pruebas y la autocrítica funcionan sin llamadas adicionales al modelo. El taller sí consume recursos al generar.
 
 ## 0.9.2 · Expresiones compartidas
 

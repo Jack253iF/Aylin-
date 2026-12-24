@@ -9,6 +9,7 @@ test('actual idle loop makes a private note, respects pause and Discord, and lat
   const m=new Mind()
   let now=new Date(2026,6,1,14).getTime(), connected=false, count=0
   const said=[]
+  let idle=45
   t.mock.method(Date,'now',()=>now)
   t.mock.method(Math,'random',()=>0)
   t.mock.method(globalThis,'fetch',async (url,opts)=>{
@@ -17,6 +18,7 @@ test('actual idle loop makes a private note, respects pause and Discord, and lat
     assert.ok(url.endsWith('chat'))
     assert.equal(JSON.parse(opts.body).stream,false)
     const drafts=['Un barco que viaja por los sueños','Sus velas atrapan las palabras más extrañas','He fundado una naviera para pasajeros dormidos.']
+    drafts.push('Las estrellas cobran alquiler a las luciérnagas.','La luna recibe una factura atrasada.','La noche se declara en bancarrota.','Mi correo es prueba@example.com')
     count++
     return Response.json({message:{content:JSON.stringify({frase:drafts[count-3]??'Idea '+count})}})
   })
@@ -28,12 +30,13 @@ test('actual idle loop makes a private note, respects pause and Discord, and lat
     .replaceAll('./proxy.mjs',new URL('proxy.mjs',dir).href)
   const doubles=`
     export let tick, invoke
-    const app={once(){}},powerMonitor={on(){},getSystemIdleTime:()=>45}
+    const app={once(){}},powerMonitor={on(){},getSystemIdleTime:()=>getIdle()}
     const globalShortcut={register:()=>true},Notification={isSupported:()=>false}
     const setTimeout=()=>0,setInterval=fn=>{tick=fn;return 0}
     const defineInvokeHandler=(_,__,fn)=>{invoke=fn},createContext=()=>({}),ipcMain={},presence={}
   `
-  const runtime=await import('data:text/javascript,'+encodeURIComponent(doubles+code))
+  const runtime=await import('data:text/javascript,'+encodeURIComponent(doubles+'\nexport let getIdle=()=>45; export function setIdle(f){getIdle=f}\n'+code))
+  runtime.setIdle(()=>idle)
   m.settings({autonomía:true,ideasPrivadas:true,intervalo:5,leerVoz:true,modelo:'local'})
   m.add('El telescopio',{temas:['telescopio']},'charla',now)
   runtime.setupPresence(m,text=>said.push(text),()=>connected)
@@ -70,5 +73,23 @@ test('actual idle loop makes a private note, respects pause and Discord, and lat
   assert.deepEqual(said,['Idea 2','He fundado una naviera para pasajeros dormidos.'])
   await runtime.invoke({op:'clearWorkshop'})
   assert.equal(m.pieces().length,0)
+  idle=620
+  now+=16*60000
+  runtime.tick(); await new Promise(resolve=>setImmediate(resolve))
+  assert.equal(count,5)
+  m.settings({ausente:true})
+  for(let i=0;i<3;i++){
+    now+=16*60000
+    runtime.tick(); await new Promise(resolve=>setImmediate(resolve))
+    assert.equal(m.pieces()[0]?.step,i)
+  }
+  assert.equal(count,8)
+  assert.equal(said.length,2)
+  assert.match(m.prompt('sorpréndeme'),/bancarrota/)
+  now+=16*60000
+  runtime.tick(); await new Promise(resolve=>setImmediate(resolve))
+  assert.equal(count,9)
+  assert.equal(m.pieces().length,3)
+  assert.equal(said.length,2)
   m.db.close()
 })

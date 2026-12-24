@@ -54,8 +54,8 @@ export function recall(events,text,now,withReplies=false,withNotes=true){
   }).filter(x=>x.score>0).sort((a,b)=>b.score-a.score).slice(0,4)
     .map(({e})=>[e.id,new Date(e.t).toISOString(),e.kind,e.text.slice(0,300),e.reply?.slice(0,130)||''])
 }
-export function eligible(c,events,now,last,idle){
-  if(!c.autonomía||!c.iniciativaLibre||!c.memoria||idle>300||idle<15||now-last<c.intervalo*60000)return false
+export function eligible(c,events,now,last,idle,away=false){
+  if(!c.autonomía||!c.iniciativaLibre||!c.memoria||(idle>300&&!(away&&c.ausente&&c.ideasPrivadas&&c.taller&&c.diario))||idle<15||now-last<c.intervalo*60000)return false
   const h=new Date(now).getHours()
   if(c.desde===c.hasta||(c.desde<c.hasta?h>=c.desde&&h<c.hasta:h>=c.desde||h<c.hasta))return false
   if(events.some(e=>now-e.t<3600000&&['silencio','apoyo'].includes(e.tone)))return false

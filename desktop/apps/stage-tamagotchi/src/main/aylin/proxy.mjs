@@ -1,3 +1,4 @@
+import { privateData } from './revision.mjs'
 import { makeRequest, errorText, overflow, reader, selectModel } from './conversation.mjs'
 import { createServer } from 'node:http'
 import { once } from 'node:events'
@@ -44,8 +45,8 @@ export function studio(m, key, backend = 'http://127.0.0.1:11434', beginVoice) {
     expires=Date.now()+15000
     return list
   }
-  async function learn(text, epoch, model, reply) {
-    if (!m.c.memoria || !text || m.epoch !== epoch) return
+  async function learn(text, epoch, model, reply, trial) {
+    if (!m.c.memoria || !text || privateData(text)||privateData(reply)|| m.epoch !== epoch) return
     let result = lightweight(text)
     if (m.c.análisisDetallado && !busy) {
       busy = true
@@ -65,7 +66,7 @@ export function studio(m, key, backend = 'http://127.0.0.1:11434', beginVoice) {
       } catch { /* fall back to lightweight */ }
       finally { busy = false }
     }
-    if (epoch === m.epoch) m.add(text, { ...result, reply })
+    if (epoch === m.epoch) m.add(text, { ...result, reply, trial:trial.trial, started:trial.started })
   }
   return createServer(async (req, res) => {
     const send = (data, status = 200) => {
@@ -110,13 +111,14 @@ export function studio(m, key, backend = 'http://127.0.0.1:11434', beginVoice) {
       res.once('close',()=>{m.active--})
       m.lastModel=model.name
       const epoch = m.epoch
-      const persona=m.prompt(text,body.messages.slice(-9,-1))
+      const trial={}
+      const persona=m.prompt(text,body.messages.slice(-9,-1),trial)
       const signal=AbortSignal.any([controller.signal, AbortSignal.timeout(300000)])
-      let r
+      let r, levelUsed=0
       for(let level=0;level<=2;level++){
         const payload=makeRequest(body,model.name,persona,level)
         r=await request(path,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload),signal})
-        if(r.ok)break
+        if(r.ok){levelUsed=level;break}
         const reason=errorText(await r.text())
         if(r.status!==400||!overflow(reason))return send({error:reason},r.status)
         if(level===2)return send({error:'El contexto de '+model.name+' no alcanza incluso sin historial. Reduce el mensaje o la imagen, o amplía el contexto en Ollama. Se conservó tu mensaje completo.'},400)
@@ -134,7 +136,7 @@ export function studio(m, key, backend = 'http://127.0.0.1:11434', beginVoice) {
       }
       const reply=output.finish(body.stream?undefined:raw+decoder.decode())
       res.end()
-      if (!controller.signal.aborted && text.trim()) void learn(text, epoch, model.name, reply).catch(() => {})
+      if (!controller.signal.aborted && text.trim()) void learn(text, epoch, model.name, reply, reply&&!body.response_format&&levelUsed<2?trial:{}).catch(() => {})
     } catch (e) {
       if (res.headersSent) return res.destroy()
       send({ error: e.message === 'fetch failed' ? 'Abre Ollama desde el menú Inicio y descarga un modelo.' : e.message }, 400)

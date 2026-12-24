@@ -166,7 +166,14 @@ onMounted(async () => { await refresh(); await action('state'); await scan() })
         <p class="text-sm">Activo en el chat · {{ brain.activeModel || 'Sin elegir' }}</p>
       </section>
       <section class="flex flex-col gap-3 rounded-xl bg-neutral-500/5 p-4">
-        <h3 class="font-semibold">Taller creativo · Aylin 0.8</h3>
+        <h3 class="font-semibold">Autocrítica · Aylin 1.0</h3>
+        <label><input v-model="state.config.ensayos" type="checkbox"> Probar ajustes de conversación reversibles</label>
+        <p>{{ state.revision.label }} · {{ state.revision.phase }} · {{ state.revision.attempts }} respuestas · {{ state.revision.votes }} aprobaciones</p>
+        <p v-if="state.revision.guide">{{ state.revision.guide }}</p>
+        <p class="text-sm">Requiere memoria, diario y chat informal. Di «así sí» o «así no» después de una respuesta. Desmarca y guarda para reiniciar los ensayos.</p>
+        <h3 class="font-semibold">Taller creativo</h3>
+        <label><input v-model="state.config.ausente" type="checkbox"> Avanzar en privado tras cinco minutos de ausencia</label>
+        <p class="text-sm">Requiere taller e ideas privadas. Sin voz ni avisos durante la ausencia. Se detiene al bloquear el equipo.</p>
         <label><input v-model="state.config.taller" type="checkbox"> Permitir proyectos creativos propios</label>
         <p class="text-sm">Requiere memoria y diario. Guarda y avanza tres veces para probarlo. Activa las ideas privadas o la iniciativa para que avance en las pausas. Solo los resultados finales pueden generar avisos.</p>
         <div class="flex flex-wrap gap-2">

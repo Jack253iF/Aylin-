@@ -100,7 +100,7 @@ export async function startAylinLocal() {
   defineInvokeHandler(context, aylinRemember, ({ kind, text }) => {
     if (!mind.c.memoria || !['recuerdo', 'entorno'].includes(kind) || (kind === 'entorno' && !mind.c.percepción) || typeof text !== 'string' || !text.trim())
       throw new Error('Comprueba los ajustes de privacidad y el texto.')
-    mind.add(text, lightweight(text), kind)
+    if(!mind.add(text, lightweight(text), kind))throw Error('No se guardó. Retira posibles datos privados o credenciales del recuerdo.')
     return snapshot()
   })
   app.once('before-quit', () => {

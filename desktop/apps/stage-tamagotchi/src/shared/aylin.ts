@@ -1,6 +1,8 @@
 import { defineInvokeEventa } from '@moeru/eventa'
 
 export interface AylinConfig {
+  ensayos:boolean
+  ausente:boolean
   taller: boolean
   corteVoz: number
   carácter: Record<string,number>
@@ -44,6 +46,7 @@ export interface AylinConfig {
   retención: number
 }
 export interface AylinState {
+  revision:{label:string,phase:string,votes:number,attempts:number,guide:string}
   ritmo:string
   firma:{phrase:string,source:number,days:number,likes:number,stage:string}[]
   learning: {

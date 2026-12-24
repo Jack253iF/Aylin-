@@ -9,6 +9,7 @@ export class Mind {
   scene: { text: string, until: number } | null
   project(now?:number,manual?:boolean): {topic:string,step:number,prompt:string,after:number}|undefined
   finish(project:object,raw:unknown): string
+  safeIdea(text:string):boolean
   clearWorkshop():void
   nextIdea(): {source:number,topic:string,stage:string,context:object} | undefined
   reflect(id: number, text: string, t?:number, project?:object, shared?:boolean): void
@@ -17,6 +18,6 @@ export class Mind {
   c: AylinConfig
   state(): Omit<AylinState, 'config' | 'reflections'>
   settings(p: Partial<AylinConfig>): void
-  add(text: string, analysis: Record<string, unknown>, kind: string): void
+  add(text: string, analysis: Record<string, unknown>, kind: string): boolean|undefined
   forget(id: number | 'all'): void
 }
