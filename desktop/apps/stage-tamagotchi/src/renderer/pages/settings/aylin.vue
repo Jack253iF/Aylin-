@@ -347,6 +347,7 @@ onMounted(async () => { await refresh(); await action('state'); await scan() })
         <input v-model.number="state.config.edad" class="w-20 rounded-lg bg-neutral-500/10 p-2" type="number" min="18" max="99">
       </label>
       <label class="flex flex-col gap-2">Ejemplos de cómo quieres que hable
+        <label><input v-model="state.config.chatInformal" type="checkbox"> Chat informal · ritmo de conversación, muestras y expresiones peruanas suaves</label>
         <textarea v-model="state.config.muestras" class="min-h-28 rounded-lg bg-neutral-500/10 p-2" maxlength="400" />
         <small>Usa diálogos breves. Se guardan localmente como ejemplos para el chat personal.</small>
       </label>

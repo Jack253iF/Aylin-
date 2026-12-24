@@ -17,7 +17,7 @@ export function toneDelta(tone) {
 export function style(text,events,now) {
   let tone=readTone(text)
   if(tone==='neutral') tone=events.find(e=>now-e.t<1800000&&e.tone&&e.tone!=='neutral')?.tone
-  return ({apoyo:'Escucha primero. Responde con tacto, sin bromas ni diagnósticos. Pregunta si quiere ideas antes de aconsejar.',silencio:'Sé breve. No añadas preguntas ni bromas.',seriedad:'Contesta directamente, sin bromas.',corrección:'Revisa lo anterior y corrige solo el error comprobable. No le des la razón automáticamente.',alivio:'Reconoce el cambio con alegría moderada. No des por hecho qué se resolvió.',juego:'Puedes seguir la broma con ingenio si el mensaje actual lo admite.'})[tone]||''
+  return ({apoyo:'Escucha primero. Responde con tacto, sin bromas ni diagnósticos. Evita aconsejar por rutina.',silencio:'Sé breve. No añadas preguntas ni bromas.',seriedad:'Contesta directamente, sin bromas.',corrección:'Revisa lo anterior y corrige solo el error comprobable. No le des la razón automáticamente.',alivio:'Reconoce el cambio con alegría moderada. No des por hecho qué se resolvió.',juego:'Puedes seguir la broma con ingenio si el mensaje actual lo admite.'})[tone]||''
 }
 export function episodes(events) {
   const groups=[]

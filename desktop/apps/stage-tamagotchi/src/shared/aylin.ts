@@ -10,6 +10,7 @@ export interface AylinConfig {
   iniciativaLibre: boolean
   visionInicio: boolean
   edad:number
+  chatInformal:boolean
   muestras:string
   vozWindows:boolean
   vozQwen: boolean

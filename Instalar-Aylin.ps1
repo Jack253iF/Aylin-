@@ -76,7 +76,9 @@ if ($DataHome) {
   [IO.File]::WriteAllText((Join-Path $install 'aylin-home.txt'), $homePath, (New-Object System.Text.UTF8Encoding($false)))
 }
 $bank = Join-Path $install 'Dialogos-Aylin.txt'
-if (-not (Test-Path -LiteralPath $bank)) { Copy-Item -LiteralPath (Join-Path $root 'Dialogos-Aylin.txt') -Destination $bank }
+# Solo actualizar el banco original intacto de 0.9.0.
+if ((-not (Test-Path -LiteralPath $bank)) -or
+    ((Get-FileHash -LiteralPath $bank -Algorithm SHA256).Hash -eq '4a1c7c85051f6d9e1b44ce56d0cf169e44d04b3a2a39fb79f521598b51575b62')) { Copy-Item -LiteralPath (Join-Path $root 'Dialogos-Aylin.txt') -Destination $bank }
 $moduleDir = Join-Path $install 'companion'
 New-Item -ItemType Directory -Force -Path $moduleDir | Out-Null
 foreach ($file in @('bridge.mjs','social-memory.mjs','policy.mjs','package.json','package-lock.json','voice.py','qwen_worker.py','controls.ps1','install.py')) {

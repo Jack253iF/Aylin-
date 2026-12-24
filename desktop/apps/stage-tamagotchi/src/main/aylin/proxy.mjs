@@ -110,7 +110,7 @@ export function studio(m, key, backend = 'http://127.0.0.1:11434', beginVoice) {
       res.once('close',()=>{m.active--})
       m.lastModel=model.name
       const epoch = m.epoch
-      const persona=m.prompt(text)
+      const persona=m.prompt(text,body.messages.slice(-9,-1))
       const signal=AbortSignal.any([controller.signal, AbortSignal.timeout(300000)])
       let r
       for(let level=0;level<=2;level++){

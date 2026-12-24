@@ -1,8 +1,14 @@
 # Aylin — escritorio local
 
-**Versión 0.9.0 · Windows 10/11 x64 · Español por defecto**
+**Versión 0.9.1 · Windows 10/11 x64 · Español por defecto**
 
 Aylin es una compañera digital personal basada en el escritorio de código abierto de AIRI, conservando su avatar, chat, voz, selector de modelo y ajustes. Esta edición no requiere una cuenta de AIRI, créditos Flux ni suscripción. La generación de texto se realiza mediante Ollama instalado en la misma computadora.
+
+## 0.9.1 · Chat informal
+
+En Mente de Aylin puedes desmarcar **Chat informal** y guardar para desactivar las expresiones coloquiales y los ejemplos sin borrarlos. Con la opción activa, Aylin tiene en cuenta hasta tres respuestas recientes del chat para variar la longitud, las risas y los cierres con pregunta. Solo se revisan mensajes del turno enviado, sin otro modelo ni un nuevo registro. La detección de temas delicados y encargos formales usa patrones de texto que pueden fallar. Estas indicaciones orientan al modelo, sin garantizar una respuesta concreta.
+
+Se renovaron los 80 ejemplos de charla. Al instalar se actualiza automáticamente el TXT original de 0.9.0 si coincide byte por byte. Si modificaste tu copia o cambiaste los saltos de línea, se conserva. Puedes copiar solo las líneas que empiezan por `charla|` desde el nuevo TXT. Las muestras personalizadas del panel se conservan. Discord usa instrucciones propias para conversación oral.
 
 ## 0.9 · Conversación, visión y voz de referencia
 
@@ -13,8 +19,8 @@ Aylin es una compañera digital personal basada en el escritorio de código abie
 La primera instalación copia el TXT junto a Aylin.exe. **Edita esa copia** en UTF-8. Si modificas el repositorio después, copia el archivo manualmente al actualizar, ya que el instalador conserva el existente. Una línea por intercambio, máximo 220 caracteres contando separadores. El tema sirve para ordenar. Las palabras del usuario determinan la selección. Las líneas que empiezan con # se ignoran.
 
 ```text
-charla|me salió|¡Por fin! ¿Qué cambiaste?
-charla|no quiero consejos|Vale. Cuéntamelo como te salga.
+charla|me salió|SÍÍ por fin
+charla|no quiero consejos|ya, te escucho
 ```
 
 Se comprueban cambios al conversar cada cinco segundos como máximo. Límite de lectura de 4 MB y 30.000 líneas. Se incluye como máximo una referencia por turno, además de tus muestras breves en ajustes. Los tonos delicados detectados omiten las muestras. El modelo puede apartarse del ejemplo. Para desactivar el banco, cambia el nombre del archivo. El catálogo local se reutiliza durante 15 segundos para modelos conocidos. Se limita la generación en saludos breves. No se aumenta el contexto de Ollama automáticamente.
