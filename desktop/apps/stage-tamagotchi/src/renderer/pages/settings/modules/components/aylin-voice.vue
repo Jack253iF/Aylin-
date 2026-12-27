@@ -86,7 +86,7 @@ onMounted(() => run(async () => {
           <Button label="Guardar voz" :disabled="busy" @click="run(save)" />
           <Button label="Guardar y escuchar" :disabled="busy" @click="run(async () => { await save(); await refresh('test') })" />
           <Button label="Detener lectura" @click="run(() => refresh('interrupt'))" />
-          <Button label="Ver estado" :disabled="busy" @click="run(() => refresh())" />
+          <Button label="Ver estado de la lectura" :disabled="busy" @click="run(() => refresh())" />
         </div>
       </template>
     </div>
