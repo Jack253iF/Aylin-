@@ -328,6 +328,7 @@ export default defineConfig({
               '**/settings/system/general.vue',
               '**/settings/modules/home-assistant.vue',
               '**/settings/modules/mcp.vue',
+              '**/settings/modules/speech.vue',
               '**/devtools/index.vue',
               '**/devtools/io-tracer/index.vue',
               '**/settings/index.vue',

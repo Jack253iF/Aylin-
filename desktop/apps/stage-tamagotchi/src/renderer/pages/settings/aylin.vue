@@ -284,31 +284,18 @@ onMounted(async () => { await refresh(); await action('state'); await scan() })
           <small>{{ e.tone }} · {{ e.topics.join(' · ') }}</small>
         </article>
       </details>
-      <details class="rounded-xl bg-neutral-500/5 p-4">
-        <summary class="cursor-pointer font-semibold">Voz local · Kokoro y Piper</summary>
-        <p role="status" class="my-2">{{ discord?.voiceStatus || alert }}</p>
-        <Button label="Ver estado de la lectura" @click="action('state')" />
-        <Button label="Detener lectura" @click="action('interrupt')" />
-        <label class="my-2 flex flex-col">Interrumpir al oír mi micrófono · {{ state.config.corteVoz || 'apagado' }}
+      <section class="flex flex-col gap-3 rounded-xl bg-neutral-500/5 p-4">
+        <h3 class="font-semibold">Cuándo hablar</h3>
+        <label><input v-model="state.config.leerVoz" type="checkbox"> Leer respuestas en voz alta</label>
+        <label class="flex flex-col">Interrumpir al oír mi micrófono · {{ state.config.corteVoz || 'apagado' }}
           <input v-model.number="state.config.corteVoz" type="range" min="0" max="100">
         </label>
-        <p>Usa auriculares y activa el micrófono del chat. Empieza con 45 y sube la sensibilidad si no corta la lectura. El ruido también puede interrumpir.</p>
-        <div class="mt-3 flex flex-col gap-3">
-          <label><input v-model="state.config.leerVoz" type="checkbox"> Leer respuestas en voz alta</label>
-          <p class="text-sm">Desactiva la voz anterior para evitar que hablen dos voces. Guarda antes de probar.</p>
-          <label><input v-model="state.config.vozWindows" type="checkbox"> Usar directamente la voz instalada de Windows</label>
-          <p class="text-sm">Si falla Kokoro, se intenta Piper y después Windows. La voz de Windows usa el idioma español si está instalado y solo se aplica al escritorio.</p>
-          <label v-if="!state.config.vozWindows"><input v-model="state.config.vozQwen" type="checkbox"> Qwen3-TTS · voz propia en escritorio (requiere -ConVozQwen y companion/mi-voz.wav)</label>
-          <label v-if="!state.config.vozWindows"><input v-model="state.config.vozNatural"  type="checkbox"> Kokoro · Dora en español (CPU)</label>
-          <select v-if="!state.config.vozNatural && !state.config.vozWindows" v-model.number="state.config.locutor"  class="rounded-lg bg-neutral-500/10 p-2">
-            <option :value="0">Sharvard · Voz 1</option><option :value="1">Sharvard · Voz 2</option>
-          </select>
-          <label>Velocidad · {{ state.config.velocidad }} %
-            <input v-model.number="state.config.velocidad" class="w-full" type="range" min="75" max="135">
-          </label>
-          <Button label="Guardar voz y escuchar" :disabled="waiting" @click="save().then(ok => ok && action('test'))" />
+        <p class="text-sm">Usa auriculares y activa el micrófono del chat. Empieza con 45 y sube la sensibilidad si no corta la lectura.</p>
+        <div class="flex flex-wrap gap-2">
+          <Button label="Guardar preferencias" :disabled="saving" @click="save" />
+          <Button label="Elegir voz en Habla" @click="router.push('/settings/modules/speech')" />
         </div>
-      </details>
+      </section>
       <details class="rounded-xl bg-neutral-500/5 p-4">
         <summary class="cursor-pointer font-semibold">Discord · {{ discord?.status || 'Sin conexión' }}</summary>
         <label class="block"><input v-model="state.config.bromasDiscord" type="checkbox"> Réplica juguetona ocasional al pedir silencio</label>
