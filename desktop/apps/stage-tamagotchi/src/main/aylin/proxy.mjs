@@ -1,3 +1,4 @@
+import { desktopIntent,localReply } from './desktop-intent.mjs'
 import { privateData } from './revision.mjs'
 import { makeRequest, errorText, overflow, reader, selectModel } from './conversation.mjs'
 import { createServer } from 'node:http'
@@ -28,7 +29,7 @@ export function lightweight(text) {
 export function isLocalModel(m) {
   return typeof m?.name === 'string' && Number(m.size) > 0 && !/embed|rerank/i.test(m.name) && !m.remote_model && !m.remote_host && !/[:/-]cloud(?:$|[:/-])/i.test(m.name)
 }
-export function studio(m, key, backend = 'http://127.0.0.1:11434', beginVoice, hear, warm) {
+export function studio(m, key, backend = 'http://127.0.0.1:11434', beginVoice, hear, warm, desktop) {
   let busy = false
   async function request(path, init = {}) {
     return fetch(backend + path, { ...init, redirect: 'error', signal: init.signal ?? AbortSignal.timeout(10000) })
@@ -142,6 +143,25 @@ export function studio(m, key, backend = 'http://127.0.0.1:11434', beginVoice, h
       }
       const body = JSON.parse(Buffer.concat(chunks).toString())
       if (!Array.isArray(body.messages) || !body.messages.length) return send({ error: 'Faltan mensajes' }, 400)
+      const user=body.messages.at(-1)
+      const plain=Array.isArray(user?.content)&&user.content.length===1&&user.content[0]?.type==='text'?user.content[0].text:user?.content
+      const intent=desktop&&!body.response_format&&user?.role==='user'&&desktopIntent(plain)
+      if(intent){
+        const talk=body.aylinVoice===true
+        const result=await desktop(intent.op,intent.goal,controller.signal,body.model)
+        if(controller.signal.aborted)return
+        localReply(res,body.stream,body.model||'local',result)
+        if(talk||m.c.leerVoz){
+          const lines=result.split(/\r?\n/)
+          const summary=intent.op==='inspect'&&lines.length>1
+            ? 'Encontré estos controles. '+lines.slice(1,6).join(', ')+(lines.length>6?'. Hay más en la ventana.':'')
+            :result
+          const speech=beginVoice?.(talk)?.(summary)
+          if(talk)await speech
+        }
+        if(body.stream&&!res.destroyed)res.end('data: [DONE]\n\n')
+        return
+      }
       const available = await models(body.model)
       const talk=body.aylinVoice===true
       delete body.aylinVoice

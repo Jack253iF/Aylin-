@@ -4,7 +4,7 @@ import { useElectronEventaInvoke } from '@proj-airi/electron-vueuse'
 import { social } from '../../shared/aylin'
 import { gate } from '../mic-gate'
 
-defineProps<{compact?:boolean}>()
+defineProps<{compact?:boolean,dock?:boolean}>()
 const action=useElectronEventaInvoke(social)
 const live=ref(false), busy=ref(false), status=ref('Listo para conversar'), level=ref(0)
 const heard=ref(''),answer=ref(''),device=ref(localStorage.getItem('aylin-input')||'')
@@ -118,9 +118,10 @@ onMounted(()=>{void list().catch(()=>{});document.addEventListener('visibilitych
 onDeactivated(stop)
 onBeforeUnmount(()=>{sessions.close();document.removeEventListener('visibilitychange',hide);stop()})
 function remember(){localStorage.setItem('aylin-input',device.value);localStorage.setItem('aylin-threshold',String(threshold.value))}
+defineExpose({start,stop,live,busy,level,status})
 </script>
 <template>
-  <div :class="compact?'relative':'flex flex-col gap-3'">
+  <div v-if="!dock" :class="compact?'relative':'flex flex-col gap-3'">
     <template v-if="!compact">
       <p>Whisper local en español · Habla y haz una pausa de medio segundo. La escucha se reanuda al terminar la respuesta.</p>
       <select v-model="device" :disabled="live" class="rounded-lg bg-neutral-500/10 p-2" @change="remember">

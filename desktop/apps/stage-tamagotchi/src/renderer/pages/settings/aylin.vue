@@ -215,7 +215,7 @@ onMounted(async () => { await refresh(); await loadPanel() })
         <h3>Oído · {{ model }}</h3>
         <Button :disabled="preparing" :label="preparing?'Cargando…':'Preparar modelo y voz'" @click="prepare" />
         <LocalTalk />
-        <p>También puedes pulsar Hablar en el chat. La sesión de voz usa su propio hilo breve y el diario compartido.</p>
+        <p>También puedes pulsar el micrófono del avatar. La sesión de voz usa su propio hilo breve y el diario compartido.</p>
       </template>
       <template v-else-if="panel==='voz'">
       <details open class="rounded-xl bg-neutral-500/5 p-4">
@@ -246,6 +246,7 @@ onMounted(async () => { await refresh(); await loadPanel() })
       </template>
       <template v-else-if="panel==='vision'">
         <h3>Visión · {{ model }} · {{ vision }}</h3>
+        <p>Desde el chat o el micrófono puedes decir «Mira mi pantalla y explica el error». Tendrás cuatro segundos para mostrarla. Con el permiso continuo apagado se pregunta antes de cada consulta.</p>
         <p>El modelo activo interpreta la imagen. Este módulo controla las capturas, las preguntas y los permisos.</p>
         <label><input v-model="state.config.percepción" type="checkbox"> Permitir análisis del monitor principal con Ollama local</label>
         <label><input v-model="state.config.visionInicio" :disabled="!state.config.percepción" type="checkbox"> Observar al iniciar y comprobar cambios cada 90 segundos mientras uso el PC</label>
@@ -261,7 +262,7 @@ onMounted(async () => { await refresh(); await loadPanel() })
       </template>
       <template v-else-if="panel==='pc'">
         <h3>Control del PC · Windows</h3>
-        <p>Para señalar elementos activa el análisis del monitor en Visión.</p>
+        <p>Di «lista los controles», «pulsa el botón Guardar» o «señala el botón Guardar». Las acciones requieren confirmación. Para señalar desde este panel activa Visión.</p>
         <Button label="Windows · Enumerar controles visibles en 4 s" @click="sense('inspect')" />
         <input v-model="goal" placeholder="Elemento que quieres señalar, por ejemplo la lupa" class="rounded-lg bg-neutral-500/10 p-2">
         <Button label="Windows · Activar por nombre exacto en 4 s" :disabled="!goal.trim()" @click="sense('control')" />

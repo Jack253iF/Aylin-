@@ -1,0 +1,28 @@
+// Only the latest, explicit user utterance can request local interaction.
+export function desktopIntent(raw){
+  if(typeof raw!=='string'||raw.length>420||/[\p{Cc}\p{Cf}]/u.test(raw))return
+  const s=raw.trim().replace(/^(?:ayl[ií]n[, ]+)?(?:por favor[, ]+)?[¿¡]?/iu,'').trim()
+  const explicit=s.match(/^\/(ver|controles|pulsar|señalar)(?:\s+(.+))?$/iu)
+  if(explicit){
+    const op=({ver:'look',controles:'inspect',pulsar:'control',señalar:'point'})[explicit[1].toLowerCase()]
+    const goal=explicit[2]?.trim()||''
+    if(op==='inspect'&&goal)return
+    return {op,goal}
+  }
+  if(/^(?:qu[eé] (?:ves|hay|aparece|dice|est[aá] pasando) en (?:mi|la) (?:pantalla|computadora|pc|ventana)|(?:mira|observa|analiza|lee|describe) (?:lo que (?:hay|aparece) en )?(?:mi|la) (?:pantalla|ventana|computadora|pc)|(?:puedes )?ver mi pantalla|puedes (?:mirar|analizar) mi pantalla)\b/iu.test(s))
+    return {op:'look',goal:s}
+  if(/^(?:enumera|lista|mu[eé]strame|qu[eé]) (?:los )?(?:botones|controles)(?: visibles| hay| de (?:la|esta) ventana| en pantalla)*[?.!]*$/iu.test(s))return {op:'inspect',goal:''}
+  const action=s.match(/^(pulsa|presiona|señala|haz clic en|haz click en) (?:el )?(?:bot[oó]n|control|elemento) (.{1,100}?)\s*[.!?]*$/iu)
+  if(action)return {op:/^pulsa|^presiona/i.test(action[1])?'control':'point',goal:action[2].replace(/^[«“"]|[»”"]$/g,'').trim()}
+}
+export function localReply(res,stream,model,text){
+  const head={id:'chatcmpl-local-'+Date.now(),created:Math.floor(Date.now()/1000),model}
+  const message={role:'assistant',content:text}
+  if(!stream){
+    res.writeHead(200,{'Content-Type':'application/json'})
+    return res.end(JSON.stringify({...head,object:'chat.completion',choices:[{index:0,message,finish_reason:'stop'}]}))
+  }
+  res.writeHead(200,{'Content-Type':'text/event-stream'})
+  for(const [delta,finish_reason] of [[message,null],[{},'stop']])
+    res.write('data: '+JSON.stringify({...head,object:'chat.completion.chunk',choices:[{index:0,delta,finish_reason}]})+'\n\n')
+}

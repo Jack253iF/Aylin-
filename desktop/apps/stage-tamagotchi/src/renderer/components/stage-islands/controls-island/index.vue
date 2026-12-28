@@ -17,9 +17,10 @@ import { useI18n } from 'vue-i18n'
 
 import StatusIsland from '../status-island/index.vue'
 import ControlsIslandChatButton from './controls-island-chat-button.vue'
-import IndicatorMicVolume from './indicator-mic-volume.vue'
+import LocalTalk from '../../LocalTalk.vue'
 
 import {
+  electronOpenSettings,
   electronCenterMainWindow,
   electronControlsMenuOpen,
   electronMainWindowRefreshUnread,
@@ -56,7 +57,9 @@ const { isLeft, isTop, motionPhase } = placement
 const settingsAudioDeviceStore = useSettingsAudioDevice()
 const settingsStore = useSettings()
 const context = useElectronEventaContext()
-const { enabled, listening, off: microphoneOff } = storeToRefs(settingsAudioDeviceStore)
+const talk=useTemplateRef<InstanceType<typeof LocalTalk>>('aylin-talk')
+const listening=computed(()=>!!talk.value?.live)
+const openSettings=useElectronEventaInvoke(electronOpenSettings)
 const { alwaysOnTop, controlsIslandIconSize } = storeToRefs(settingsStore)
 const setAlwaysOnTop = useElectronEventaInvoke(electronWindowSetAlwaysOnTop)
 
@@ -159,47 +162,22 @@ function setOverlay(key: string, active: boolean) {
 
 watch(menuOpen, open => setOverlay('menu', open))
 
-/** True while the microphone button waits for the permission prompt. The button is disabled, so a second press cannot start another request. */
-const microphonePending = ref(false)
-const microphoneLabel = computed(() => listening.value
-  ? t('tamagotchi.stage.controls-island.disable-microphone')
-  : t('tamagotchi.stage.controls-island.enable-microphone'))
-
-/**
- * Turns listening on, or turns the microphone off. The button is on while AIRI listens.
- *
- * Off is the microphone switch, so no feature can record until the microphone is on again. The listening preference
- * stays, so the next press listens again without a permission request.
- * On turns the microphone on. Only a first listening press asks for permission. A refusal opens Hearing controls,
- * which show the reason from the device store. The Hearing input mode still decides when the microphone captures.
- */
-async function toggleMicrophone() {
-  if (microphonePending.value)
-    return
-  if (listening.value) {
-    microphoneOff.value = true
-    return
-  }
-
-  microphoneOff.value = false
-  if (enabled.value)
-    return
-
-  microphonePending.value = true
-  try {
-    if (await settingsAudioDeviceStore.askPermission()) {
-      enabled.value = true
-      return
-    }
-    setOverlay('hearing', true)
-  }
-  finally {
-    microphonePending.value = false
-  }
+const microphonePending=ref(false)
+const microphoneLabel=computed(()=>listening.value
+  ? 'Apagar micrófono · '+talk.value?.status
+  : talk.value?.status.startsWith('Revisa')||talk.value?.status.startsWith('Error')?talk.value.status:t('tamagotchi.stage.controls-island.enable-microphone'))
+async function toggleMicrophone(){
+  if(!talk.value||microphonePending.value)return
+  if(listening.value){talk.value.stop();return}
+  microphonePending.value=true
+  try{
+    // Release the legacy transcription stream before opening the selected local input.
+    if(settingsAudioDeviceStore.listening)settingsAudioDeviceStore.off=true
+    await talk.value.start()
+  }finally{microphonePending.value=false}
 }
-
-function openHearing() {
-  setOverlay('hearing', true)
+function openHearing(){
+  void openSettings({route:'/settings/modules/hearing'})
 }
 
 // NOTICE: On native Wayland, `isOutsideByCursor` can get permanently stuck
@@ -305,6 +283,7 @@ const startDraggingWindow = linuxWindow ? undefined : defineInvoke(context.value
       The Island is a vertical blurry dock, as the dock of the floating chat. The grip sits at the end that faces into
       the window, so `flex-col-reverse` overrides the column of the dock at the top of the screen.
     -->
+    <LocalTalk ref="aylin-talk" dock />
     <Dock
       ref="dock"
       data-testid="main-controls"
@@ -352,7 +331,7 @@ const startDraggingWindow = linuxWindow ? undefined : defineInvoke(context.value
         @click="toggleMicrophone"
       >
         <Transition name="fade" mode="out-in">
-          <IndicatorMicVolume v-if="listening" color-class="" :class="iconClass" />
+          <span v-if="listening" :class="[talk?.busy?'i-mingcute:loading-line animate-spin':'i-mingcute:mic-line', iconClass]" :style="{opacity: Math.min(1,0.65+(talk?.level||0)*10)}" />
           <span v-else :class="['i-mingcute:mic-off-line', iconClass]" />
         </Transition>
       </DockButton>

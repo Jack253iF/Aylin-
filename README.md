@@ -1,8 +1,26 @@
 # Aylin — escritorio local
 
-**Versión 1.1.0 · Windows 10/11 x64 · Español por defecto**
+**Versión 1.2.0 · Windows 10/11 x64 · Español por defecto**
 
 Aylin es una compañera digital personal basada en el escritorio de código abierto de AIRI, conservando su avatar, chat, voz, selector de modelo y ajustes. Esta edición no requiere una cuenta de AIRI, créditos Flux ni suscripción. La generación de texto se realiza mediante Ollama instalado en la misma computadora.
+
+## 1.2 · Visión y controles desde el avatar
+
+Usa el **micrófono del avatar** o el chat escrito. El módulo Oído permite escoger la entrada y probar Whisper. Se retiró el botón adicional Hablar. El menú de micrófono abre Oído. En una consulta sobre la pantalla, Aylin espera cuatro segundos para que muestres la ventana en el monitor principal.
+
+| Petición directa | Qué hace |
+|---|---|
+| «Aylin, ¿qué ves en mi pantalla?» | Consulta una captura actual con el modelo activo de Ollama. |
+| «Mira mi pantalla y explica el mensaje de error» | Envía la pregunta junto a la imagen. |
+| «Lista los controles» | Solicita permiso para enumerar nombres únicos de controles nativos de la ventana activa. Con voz puede leer los cinco primeros. |
+| «Pulsa el botón Guardar» | Busca por nombre accesible exacto en Windows. Comprueba la ventana y pide autorización. |
+| «Señala el botón Guardar» | Usa el modelo visual para mover el cursor. El clic es opcional y se cancela por defecto. |
+
+Son peticiones concretas, no navegación autónoma. Un modelo visual no recibe la pantalla en cada mensaje. Si el permiso permanente está apagado, puedes permitir una consulta puntual sin activar la observación de fondo. Selecciona un modelo que admita imágenes y oculta datos privados. La captura no se añade al diario. El texto de respuesta puede quedar en el historial del chat. La pausa de privacidad, Discord y el bloqueo de pantalla impiden estas operaciones. Para reanudar usa **Visión → Pausar o reanudar**.
+
+Prueba con la Calculadora de Windows. Di «Lista los controles», cambia a la calculadora y autoriza la consulta. Elige un nombre de la lista y di «Pulsa el botón» seguido del nombre. Verifica el programa y el objetivo antes de aceptar. En la vía visual comprueba dónde está el puntero y usa el teclado para confirmar sin moverlo. Un cambio en torno al objetivo, cambios grandes en pantalla o un movimiento del cursor pueden cancelar la acción. Algunas ventanas elevadas y aplicaciones sin controles accesibles no son compatibles.
+
+Se vuelve a mostrar **Búsqueda web**, con la configuración original de AIRI. El bloqueo de red externa continúa activo. Esta versión no habilita navegación autónoma ni comparte capturas con buscadores.
 
 ## 1.1 · Módulos locales
 
@@ -24,7 +42,7 @@ Para actualizar, cierra Aylin desde la bandeja y usa [el mismo instalador](#inst
 
 1. Abre **Modelo → Detectar de nuevo**. Selecciona un modelo y pulsa **Usar este modelo**. La lista consulta Ollama en 127.0.0.1:11434. Se filtran entradas remotas, embeddings y modelos de clasificación conocidos. Un modelo local personalizado debe admitir chat. Si faltan modelos, compara con `ollama list` en el mismo perfil y comprueba que ambos usen el mismo servidor.
 2. En **Voz**, elige un motor y pulsa **Guardar voz y escuchar**. Piper ofrece una referencia ligera. Para la muestra opcional consulta [Qwen-TTS](#voz-opcional-con-una-muestra). El proceso de Qwen conserva la referencia durante tres minutos sin uso. Al cambiar de modelo pesado, espera a que libere la GPU si falta memoria.
-3. Abre **Oído → Preparar modelo y voz**. Esta precarga opcional solicita a Ollama 4096 tokens de contexto y diez minutos de permanencia, prepara Whisper y, si está seleccionado, Qwen-TTS. Después pulsa **Iniciar conversación**. También puedes usar **Hablar** en el chat. Comprueba que el medidor se mueve. Si usas auriculares Bluetooth, selecciona la entrada correcta. Windows debe permitir el micrófono a aplicaciones de escritorio.
+3. Abre **Oído → Preparar modelo y voz**. Esta precarga opcional solicita a Ollama 4096 tokens de contexto y diez minutos de permanencia, prepara Whisper y, si está seleccionado, Qwen-TTS. Después pulsa **Iniciar conversación**. También puedes usar el micrófono del avatar. Comprueba que el medidor se mueve. Si usas auriculares Bluetooth, selecciona la entrada correcta. Windows debe permitir el micrófono a aplicaciones de escritorio.
 4. Habla, deja medio segundo de silencio y espera la respuesta. Cada intervención admite unos 28 segundos. Mientras Aylin genera y habla, se descarta la entrada para evitar el eco. Pulsa **Detener** para cortar. Al ocultar la página o cerrar el módulo se detiene la captura. El modo hablado lee sus respuestas aunque esté deshabilitada la lectura del chat escrito. Usa un hilo separado de cuatro intercambios recientes que se limpia al detener la sesión. El diario mantiene los turnos que superan sus filtros si está activado. El micrófono privado requiere desconectar el bot.
 
 ### GPU y visión

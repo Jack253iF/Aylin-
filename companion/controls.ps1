@@ -8,7 +8,7 @@ $program = (Get-Process -Id $root.Current.ProcessId).ProcessName
 $windowName = $root.Current.Name
 $allowed = @('ControlType.Button','ControlType.CheckBox','ControlType.RadioButton','ControlType.TabItem','ControlType.ListItem')
 if ($env:AYLIN_MODE -eq 'inspect') {
-    $answer = [Windows.Forms.MessageBox]::Show("$program - $windowName`n¿Mostrar nombres de controles en Aylin? Pueden contener información privada.",'Aylin - Windows','YesNo','Question','Button2')
+    $answer = [Windows.Forms.MessageBox]::Show("$program - $windowName`n¿Mostrar nombres de controles en Aylin? Pueden contener información privada. En el chat con voz se pueden leer en alto los cinco primeros.",'Aylin - Windows','YesNo','Question','Button2')
     if ($answer -ne 'Yes') { 'Cancelado.'; return }
     Start-Sleep -Milliseconds 250
     if ([ActiveWindow]::GetForegroundWindow() -ne $handle -or $root.Current.Name -ne $windowName) { 'Cambió la ventana.'; return }

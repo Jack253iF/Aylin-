@@ -69,7 +69,7 @@ export async function startAylinLocal() {
   const social = setupSocial(mind)
   const cancelPresence = setupPresence(mind, social.say, social.connected)
   const secret = randomBytes(32).toString('hex')
-  const server = studio(mind, secret, undefined, social.begin, social.hear, social.warm)
+  const server = studio(mind, secret, undefined, social.begin, social.hear, social.warm, cancelPresence.desktop)
   server.listen(8765, '127.0.0.1')
   try {
     await once(server, 'listening')

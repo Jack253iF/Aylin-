@@ -45,7 +45,23 @@ export function setupPresence(m: Mind, say: (text: string) => void, connected: (
     const digest = createHash('sha256').update(image.toBitmap()).digest('hex')
     return { image, digest, d, pixels }
   }
-  async function run(op: 'look' | 'reflect' | 'point' | 'control' | 'inspect' | 'create', manual = false, goal = '', privateIdea = false) {
+  function sameTarget(a:Awaited<ReturnType<typeof capture>>,b:Awaited<ReturnType<typeof capture>>,x:number,y:number){
+    if(a.d.id!==b.d.id||a.d.scaleFactor!==b.d.scaleFactor||JSON.stringify(a.d.bounds)!==JSON.stringify(b.d.bounds))return false
+    if(a.digest===b.digest)return true
+    const {width,height}=a.image.getSize()
+    if(width!==b.image.getSize().width||height!==b.image.getSize().height)return false
+    const left=Math.floor(width*x/1000),top=Math.floor(height*y/1000)
+    const before=a.image.toBitmap(),after=b.image.toBitmap()
+    if(before.length!==after.length||before.length!==width*height*4)return false
+    let changed=0
+    for(let i=0;i<before.length;i+=4){
+      if(before.readUInt32LE(i)===after.readUInt32LE(i))continue
+      const pixel=i/4
+      if((Math.abs(pixel%width-left)<=100&&Math.abs(Math.floor(pixel/width)-top)<=80)||++changed>width*height*0.005)return false
+    }
+    return true
+  }
+  async function run(op: 'look' | 'reflect' | 'point' | 'control' | 'inspect' | 'create', manual = false, goal = '', privateIdea = false, request?:{signal:AbortSignal,model?:string}) {
     const away=()=>m.c.ausente&&m.c.taller&&m.c.ideasPrivadas&&m.c.autonomía&&m.c.memoria&&m.c.diario&&powerMonitor.getSystemIdleTime()>300
     if (locked || paused || connected()) return 'En pausa por privacidad. Comprueba Discord y el bloqueo de pantalla.'
     if (running || m.active) return 'Estoy en otra conversación. Prueba en unos segundos.'
@@ -53,15 +69,20 @@ export function setupPresence(m: Mind, say: (text: string) => void, connected: (
     const absent=op==='create'&&!manual&&privateIdea&&away()
     const epoch = m.epoch
     const rev = revision
-    const valid = () => !locked && !paused && !connected() && !m.active && rev === revision && epoch === m.epoch
+    const valid = () => !request?.signal.aborted && !locked && !paused && !connected() && !m.active && rev === revision && epoch === m.epoch
     const controller = running = new AbortController()
-    const signal = AbortSignal.any([controller.signal, AbortSignal.timeout(50000)])
+    const signal = AbortSignal.any([controller.signal, AbortSignal.timeout(120000),...(request?[request.signal]:[])])
     const api = async (path: string, data?: object) => {
       const r = await fetch('http://127.0.0.1:11434/api/' + path, { signal, redirect: 'error', method: data ? 'POST' : 'GET', headers: { 'Content-Type': 'application/json' }, body: data ? JSON.stringify(data) : undefined })
-      if (!r.ok) throw Error('Ollama no respondió. Comprueba que el modelo admite esta función.')
+      if(!r.ok){
+        const reason=String((await r.json().catch(()=>({}))).error||'').slice(0,200)
+        throw Error('Ollama · '+path+' · HTTP '+r.status+' '+reason)
+      }
       return r.json()
     }
     try {
+      if(request&&op==='point'&&!goal.trim())return 'Indica el elemento. Por ejemplo, señala el botón Guardar.'
+      if(request&&op==='control'&&!goal.trim())return 'Indica el nombre exacto del botón.'
       if (op === 'control' || op === 'inspect') {
         if (!manual || process.platform !== 'win32' || (op==='control' && !goal.trim()) || goal.length > 420 || /[\p{Cc}\p{Cf}]/u.test(goal)) return 'Usa el nombre exacto de un control de Windows.'
         const script = await readFile(join(app.getPath('exe'), '..', 'companion', 'controls.ps1'), 'utf8')
@@ -69,20 +90,25 @@ export function setupPresence(m: Mind, say: (text: string) => void, connected: (
         if (!valid()) return 'Cancelado.'
         const guard = setInterval(() => { if (!valid()) controller.abort() },100)
         try {
-          const { stdout } = await promisify(execFile)(join(process.env.SystemRoot || 'C:\Windows','System32','WindowsPowerShell','v1.0','powershell.exe'),
+          const { stdout } = await promisify(execFile)(join(process.env.SystemRoot || 'C:\\Windows','System32','WindowsPowerShell','v1.0','powershell.exe'),
             ['-NoProfile','-NonInteractive','-STA','-EncodedCommand',Buffer.from(script,'utf16le').toString('base64')],
             { windowsHide:true, signal, env:{ ...process.env, AYLIN_CONTROL:op==='inspect'?'':goal.trim(), AYLIN_MODE:op } })
           return stdout.trim()
         }
-        catch { return 'Operación interrumpida. Verifica la ventana antes de repetir.' }
+        catch { return signal.aborted?'Control cancelado o fuera de tiempo.':'Windows no pudo acceder a esa ventana. Comprueba permisos y el archivo companion/controls.ps1.' }
         finally { clearInterval(guard) }
       }
       const tags = await api('tags')
-      const model = c.modelo==='auto'?(m.lastModel||tags.models.find(isLocalModel)?.name):c.modelo
+      const selected=request?.model&&request.model!=='auto'?request.model:c.modelo
+      const model=selected==='auto'?(m.lastModel||tags.models.find(isLocalModel)?.name):tags.models.find((x:{name:string})=>x.name===selected||x.name===selected+':latest')?.name
       if (!tags.models.some((x: { name: string }) => isLocalModel(x) && x.name === model)) throw Error('Elige un modelo descargado en Módulos → Modelo.')
       const ask = async (content: string, image?: string) => {
-        const payload={model,stream:false,format:'json',options:{num_predict:180,temperature:image?0.1:.65},messages:[{role:'user',content,...(image?{images:[image]}:{})}]}
-        const r = await api('chat',payload)
+        const payload={model,stream:false,format:'json',...(image?{think:false}:{}),options:{num_predict:180,temperature:image?0.1:.65},messages:[{role:'user',content,...(image?{images:[image]}:{})}]}
+        const r = await api('chat',payload).catch(error=>{
+          if(!image||!String(error).toLowerCase().includes('think'))throw error
+          delete payload.think
+          return api('chat',payload)
+        })
         return JSON.parse(r.message.content)
       }
       if (op === 'create') {
@@ -109,7 +135,11 @@ export function setupPresence(m: Mind, say: (text: string) => void, connected: (
         if (!manual && !privateIdea) { notify(text); if (c.leerVoz) say(text) }
         return privateIdea ? 'Idea guardada en el diario.' : text
       }
-      if (!c.percepción) return 'Activa la percepción y guarda los cambios primero.'
+      if(!c.percepción){
+        if(!request)return 'Activa la percepción y guarda los cambios primero.'
+        const permit=await dialog.showMessageBox({title:'Aylin · Visión local',message:'¿Permitir una consulta visual del monitor principal?',detail:'La pantalla completa puede contener datos privados. Cambia de ventana en cuatro segundos. Para señalar se volverá a comprobar la pantalla antes del clic.',buttons:['Cancelar','Permitir esta vez'],defaultId:0,cancelId:0})
+        if(!valid()||permit.response!==1)return 'Captura cancelada.'
+      }
       const info=await api('show',{model})
       if(Array.isArray(info.capabilities)&&!info.capabilities.includes('vision'))return 'Este modelo no admite imágenes. Elige otro en Módulos → Modelo.'
       if (!valid()) return 'Cancelado.'
@@ -134,19 +164,23 @@ export function setupPresence(m: Mind, say: (text: string) => void, connected: (
         if (typeof result.escena !== 'string') return 'Escena indeterminada.'
         previous = shot.pixels
         observedAt=Date.now()
-        m.scene = { text: result.escena.slice(0,340), until: Date.now()+180000 }
-        if(manual && goal.trim() && c.leerVoz)say(m.scene.text)
+        const description=result.escena.trim().slice(0,500)
+        if(!description)return 'El modelo no devolvió una descripción. Comprueba que admite imágenes.'
+        if(!c.percepción)return description
+        m.scene = { text: description, until: Date.now()+180000 }
+        if(!request && manual && goal.trim() && c.leerVoz)say(m.scene.text)
         return m.scene.text
       }
       const { x, y, elemento } = result
       if (typeof elemento !== 'string' || ![x,y].every(n => Number.isFinite(n) && n>0 && n<1000)) return 'No localicé el elemento con seguridad.'
+      if(process.platform!=='win32')return 'El control del cursor requiere Windows.'
       const { bounds } = shot.d
       const pos = screen.dipToScreenPoint({ x: bounds.x + Math.round(bounds.width*x/1000), y: bounds.y + Math.round(bounds.height*y/1000) })
       const move = async (click: boolean) => promisify(execFile)(join(process.env.SystemRoot || 'C:\\Windows','System32','WindowsPowerShell','v1.0','powershell.exe'), ['-NoProfile','-NonInteractive','-Command',
         'Add-Type -AssemblyName System.Windows.Forms; '+(click
           ? 'Add-Type -TypeDefinition \'using System.Runtime.InteropServices; public class Pointer { [DllImport("user32.dll")] public static extern void mouse_event(uint flags,uint x,uint y,uint data, System.UIntPtr extra); }\'; $p=[System.Windows.Forms.Cursor]::Position; if ($p.X -ne '+pos.x+' -or $p.Y -ne '+pos.y+') { exit 2 }; [Pointer]::mouse_event(6,0,0,0,[UIntPtr]::Zero)'
           : '[System.Windows.Forms.Cursor]::Position = New-Object System.Drawing.Point('+pos.x+','+pos.y+')')], { windowsHide: true, timeout: 5000, signal })
-      if ((await capture()).digest !== shot.digest || !valid()) return 'La pantalla cambió. Vuelve a intentarlo.'
+      if (!sameTarget(shot,await capture(),x,y) || !valid()) return 'La pantalla cambió. Vuelve a intentarlo.'
       await move(false)
       await new Promise(resolve=>setTimeout(resolve,550))
       const pointed = await capture()
@@ -154,7 +188,7 @@ export function setupPresence(m: Mind, say: (text: string) => void, connected: (
       const choice = await dialog.showMessageBox({ title:'Aylin · Control local', message:'¿Hago un clic en el punto señalado?', detail:elemento.slice(0,100)+' · '+pos.x+', '+pos.y+'\nConfirma con Tab y Enter sin mover el ratón. Si el punto es incorrecto, cancela.', buttons:['Cancelar','Hacer un clic'], defaultId:0, cancelId:0 })
       if (!valid() || choice.response!==1) return 'Sin clic.'
       await new Promise(resolve=>setTimeout(resolve,450))
-      if ((await capture()).digest!==pointed.digest || !valid() || signal.aborted) return 'Cambió la pantalla. Cancelé el clic.'
+      if (!sameTarget(pointed,await capture(),x,y) || !valid() || signal.aborted) return 'Cambió la pantalla. Cancelé el clic.'
       await move(true)
       return 'Clic enviado. Comprueba el resultado.'
     }
@@ -203,5 +237,5 @@ export function setupPresence(m: Mind, say: (text: string) => void, connected: (
     if(q.op==='inspect')return run('inspect',true)
     return status=await run(q.op,true,q.goal)
   })
-  return cancel
+  return Object.assign(cancel,{desktop:(op:'look'|'point'|'control'|'inspect',goal:string,signal:AbortSignal,model?:string)=>run(op,true,goal,false,{signal,model})})
 }

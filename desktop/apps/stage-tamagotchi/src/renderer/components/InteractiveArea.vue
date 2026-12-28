@@ -1,6 +1,5 @@
 <script setup lang="ts">
 import { useHearingStore } from '@proj-airi/stage-ui/stores/modules/hearing'
-import LocalTalk from './LocalTalk.vue'
 import type { ChatToolCallWidgetRegistry } from '@proj-airi/stage-ui/components'
 import type { ChatHistoryReplyPayload, ChatImageAttachment } from '@proj-airi/stage-ui/components/scenarios/chat'
 import type { ChatSubmitPayload } from '@proj-airi/stage-ui/stores/chat'
@@ -798,7 +797,6 @@ defineExpose({
           <!-- The voice control shows its recording status here, so the composer keeps its height. -->
           <div ref="voice-status" :class="['min-w-0 flex flex-1 items-center px-1']" />
           <div :class="['flex shrink-0 items-center gap-1']">
-            <LocalTalk compact />
             <VoiceInputButton v-if="legacyHearing.configured"
               ref="voice-button"
               v-model="messageInput"
