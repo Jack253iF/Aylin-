@@ -30,3 +30,19 @@ export function gate() {
     return {level,audio}
   }
 }
+
+// Four consecutive blocks (~256 ms). Copy WebAudio buffers before reuse.
+export function interruption(){
+  let frames:Float32Array[]=[]
+  const reset=()=>{frames=[]}
+  return Object.assign((input:Float32Array,threshold:number)=>{
+    let power=0
+    for(const sample of input)power+=sample*sample
+    if(power/input.length<(threshold*1.65)**2){reset();return}
+    frames.push(input.slice())
+    if(frames.length<4)return
+    const onset=frames
+    reset()
+    return onset
+  },{reset})
+}

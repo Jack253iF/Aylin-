@@ -11,7 +11,7 @@ import { presence } from '../../shared/aylin'
 import { eligible, smallChange } from './episodes.mjs'
 import { isLocalModel } from './proxy.mjs'
 
-export function setupPresence(m: Mind, say: (text: string) => void, connected: () => boolean) {
+export function setupPresence(m: Mind, say: (text: string) => void, connected: () => boolean, sky?:(goal:string,signal:AbortSignal)=>Promise<string>) {
   let paused = false
   let locked = false
   let status = 'Lista'
@@ -85,17 +85,23 @@ export function setupPresence(m: Mind, say: (text: string) => void, connected: (
       if(request&&op==='control'&&!goal.trim())return 'Indica el nombre exacto del botón.'
       if (op === 'control' || op === 'inspect') {
         if (!manual || process.platform !== 'win32' || (op==='control' && !goal.trim()) || goal.length > 420 || /[\p{Cc}\p{Cf}]/u.test(goal)) return 'Usa el nombre exacto de un control de Windows.'
-        const script = await readFile(join(app.getPath('exe'), '..', 'companion', 'controls.ps1'), 'utf8')
+
         await new Promise(resolve => setTimeout(resolve,4000))
         if (!valid()) return 'Cancelado.'
         const guard = setInterval(() => { if (!valid()) controller.abort() },100)
         try {
+          if(c.openSky){
+            if(!sky)return 'OpenSky no está disponible.'
+            return await sky(op==='inspect'?'':goal.trim(),signal)
+          }
+          const script = await readFile(join(app.getPath('exe'), '..', 'companion', 'controls.ps1'), 'utf8')
+          if(!valid())return 'Cancelado.'
           const { stdout } = await promisify(execFile)(join(process.env.SystemRoot || 'C:\\Windows','System32','WindowsPowerShell','v1.0','powershell.exe'),
             ['-NoProfile','-NonInteractive','-STA','-EncodedCommand',Buffer.from(script,'utf16le').toString('base64')],
             { windowsHide:true, signal, env:{ ...process.env, AYLIN_CONTROL:op==='inspect'?'':goal.trim(), AYLIN_MODE:op } })
           return stdout.trim()
         }
-        catch { return signal.aborted?'Control cancelado o fuera de tiempo.':'Windows no pudo acceder a esa ventana. Comprueba permisos y el archivo companion/controls.ps1.' }
+        catch (e) { if(c.openSky&&!signal.aborted)throw e; return signal.aborted?'Control cancelado o fuera de tiempo.':'Windows no pudo acceder a esa ventana. Comprueba permisos y el archivo companion/controls.ps1.' }
         finally { clearInterval(guard) }
       }
       const tags = await api('tags')

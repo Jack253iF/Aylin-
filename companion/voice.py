@@ -8,7 +8,7 @@ from piper import PiperVoice, SynthesisConfig
 root = Path(__file__).resolve().parent
 voice = recognizer = natural = None
 
-qworker = idle_timer = None
+qworker = idle_timer = generating = None
 gpu_lock = threading.Lock()
 
 
@@ -20,8 +20,8 @@ def release_gpu():
             qworker = None
 
 
-def cloned(text):
-    global qworker, idle_timer
+def cloned(text, turn=None):
+    global qworker, idle_timer, generating
     import subprocess
     exe = root / 'qwen-env' / 'Scripts' / 'python.exe'
     if not exe.exists():
@@ -36,6 +36,10 @@ def cloned(text):
         watchdog = threading.Timer(48, qworker.kill)
         watchdog.start()
         try:
+            if turn is not None:
+                generating = qworker
+                if turn != epoch:
+                    raise RuntimeError('Interrumpido')
             qworker.stdin.write((json.dumps(text)+'\n').encode())
             qworker.stdin.flush()
             raw = qworker.stdout.readline()
@@ -49,6 +53,7 @@ def cloned(text):
             qworker.kill()
             raise
         finally:
+            generating = None
             watchdog.cancel()
             idle_timer = threading.Timer(180, release_gpu)
             idle_timer.daemon = True
@@ -75,7 +80,7 @@ def process(q):
     buf = io.BytesIO()
     speed=max(75,min(135,q['speed']))/100
     if q.get('qwen') and q['op']=='say':
-        buf.write(cloned(q['text']))
+        buf.write(cloned(q['text'], q['epoch']))
     elif q.get('natural'):
         if natural is None:
             from kokoro_onnx import Kokoro
@@ -129,6 +134,12 @@ def receive():
         q = json.loads(line)
         if q['op'] == 'interrupt':
             epoch += 1
+            active = generating
+            if active is not None:
+                try:
+                    active.kill()
+                except OSError:
+                    pass
             try:
                 winsound.PlaySound(None, 0)
             except RuntimeError:

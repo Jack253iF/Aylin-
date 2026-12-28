@@ -1,5 +1,5 @@
 // Only the latest, explicit user utterance can request local interaction.
-export function desktopIntent(raw){
+export function desktopIntent(raw,openSky=false){
   if(typeof raw!=='string'||raw.length>420||/[\p{Cc}\p{Cf}]/u.test(raw))return
   const s=raw.trim().replace(/^(?:ayl[ií]n[, ]+)?(?:por favor[, ]+)?[¿¡]?/iu,'').trim()
   const explicit=s.match(/^\/(ver|controles|pulsar|señalar)(?:\s+(.+))?$/iu)
@@ -13,7 +13,7 @@ export function desktopIntent(raw){
     return {op:'look',goal:s}
   if(/^(?:enumera|lista|mu[eé]strame|qu[eé]) (?:los )?(?:botones|controles)(?: visibles| hay| de (?:la|esta) ventana| en pantalla)*[?.!]*$/iu.test(s))return {op:'inspect',goal:''}
   const action=s.match(/^(pulsa|presiona|señala|haz clic en|haz click en) (?:el )?(?:bot[oó]n|control|elemento) (.{1,100}?)\s*[.!?]*$/iu)
-  if(action)return {op:/^pulsa|^presiona/i.test(action[1])?'control':'point',goal:action[2].replace(/^[«“"]|[»”"]$/g,'').trim()}
+  if(action)return {op:(/^pulsa|^presiona/i.test(action[1])||(openSky&&/^haz/i.test(action[1])))?'control':'point',goal:action[2].replace(/^[«“"]|[»”"]$/g,'').trim()}
 }
 export function localReply(res,stream,model,text){
   const head={id:'chatcmpl-local-'+Date.now(),created:Math.floor(Date.now()/1000),model}

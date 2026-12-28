@@ -2,7 +2,7 @@
 import { ref, onBeforeUnmount, onMounted, onDeactivated } from 'vue'
 import { useElectronEventaInvoke } from '@proj-airi/electron-vueuse'
 import { social } from '../../shared/aylin'
-import { gate } from '../mic-gate'
+import { gate, interruption } from '../mic-gate'
 
 defineProps<{compact?:boolean,dock?:boolean}>()
 const action=useElectronEventaInvoke(social)
@@ -10,6 +10,7 @@ const live=ref(false), busy=ref(false), status=ref('Listo para conversar'), leve
 const heard=ref(''),answer=ref(''),device=ref(localStorage.getItem('aylin-input')||'')
 const devices=ref<MediaDeviceInfo[]>([])
 const threshold=ref(Number(localStorage.getItem('aylin-threshold'))||0.014)
+const interruptible=ref(localStorage.getItem('aylin-interrupt')!=='off')
 const history:{role:string,content:string}[]=[]
 const sessions=new BroadcastChannel('aylin-private-microphone')
 sessions.onmessage=()=>{if(live.value)stop()}
@@ -67,6 +68,7 @@ async function turn(audio:Int16Array,n:number){
       }
     }
     if(!answer.value.trim())throw Error('El modelo no devolvió texto. Comprueba el modelo activo.')
+    status.value='Terminando…'
     history.push(input,{role:'assistant',content:answer.value})
     if(history.length>8)history.splice(0,2)
     await new Promise(resolve=>setTimeout(resolve,240))
@@ -83,7 +85,8 @@ async function start(){
   sessions.postMessage('stop')
   device.value=localStorage.getItem('aylin-input')||''
   threshold.value=Number(localStorage.getItem('aylin-threshold'))||0.014
-  const n=++id
+  interruptible.value=localStorage.getItem('aylin-interrupt')!=='off'
+  let n=++id
   controller=new AbortController()
   live.value=true
   status.value='Abriendo micrófono…'
@@ -99,10 +102,31 @@ async function start(){
     if(n!==id)return
     const source=ctx.createMediaStreamSource(stream)
     processor=ctx.createScriptProcessor(1024,1,1)
-    const process=gate()
+    let process=gate()
+    const interrupt=interruption()
     processor.onaudioprocess=e=>{
-      if(n!==id||busy.value)return
-      const block=process(e.inputBuffer.getChannelData(0),threshold.value)
+      if(n!==id)return
+      const input=e.inputBuffer.getChannelData(0)
+      if(busy.value){
+        if(!interruptible.value)return
+        const onset=interrupt(input,threshold.value)
+        if(!onset)return
+        if(status.value==='Respondiendo…'&&answer.value.trim()){
+          history.push({role:'user',content:heard.value},{role:'assistant',content:answer.value.slice(0,250)+'… [interrumpida]'})
+          if(history.length>8)history.splice(0,2)
+        }
+        n=++id
+        controller?.abort()
+        controller=new AbortController()
+        busy.value=false
+        void action({op:'interrupt'}).catch(()=>{})
+        status.value='Te escucho…'
+        process=gate()
+        for(const frame of onset)process(frame,threshold.value)
+        return
+      }
+      interrupt.reset()
+      const block=process(input,threshold.value)
       level.value=block.level
       if(block.audio)void turn(block.audio,n)
     }
@@ -117,17 +141,18 @@ function hide(){if(document.hidden)stop()}
 onMounted(()=>{void list().catch(()=>{});document.addEventListener('visibilitychange',hide)})
 onDeactivated(stop)
 onBeforeUnmount(()=>{sessions.close();document.removeEventListener('visibilitychange',hide);stop()})
-function remember(){localStorage.setItem('aylin-input',device.value);localStorage.setItem('aylin-threshold',String(threshold.value))}
+function remember(){localStorage.setItem('aylin-interrupt',interruptible.value?'on':'off');localStorage.setItem('aylin-input',device.value);localStorage.setItem('aylin-threshold',String(threshold.value))}
 defineExpose({start,stop,live,busy,level,status})
 </script>
 <template>
   <div v-if="!dock" :class="compact?'relative':'flex flex-col gap-3'">
     <template v-if="!compact">
-      <p>Whisper local en español · Habla y haz una pausa de medio segundo. La escucha se reanuda al terminar la respuesta.</p>
+      <p>Whisper local en español · Habla y haz una pausa de medio segundo. Con interrupciones activas, habla de forma sostenida para cortar mi respuesta.</p>
       <select v-model="device" :disabled="live" class="rounded-lg bg-neutral-500/10 p-2" @change="remember">
         <option value="">Micrófono predeterminado</option>
         <option v-for="(d,i) in devices.filter(x=>x.deviceId)" :key="d.deviceId" :value="d.deviceId">{{ d.label || 'Entrada '+(i+1) }}</option>
       </select>
+      <label><input v-model="interruptible" type="checkbox" @change="remember"> Interrumpir hablando (mejor con auriculares)</label>
       <label>Umbral de voz · baja si no te detecta
         <input v-model.number="threshold" type="range" min="0.003" max="0.09" step="0.001" @change="remember">
       </label>

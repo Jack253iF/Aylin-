@@ -9,6 +9,13 @@ export function chatStyle(text,history=[],serious=false,casual=true){
   if(task)return {task:true,guide:'Resuelve lo pedido con precisión y el formato solicitado. Sin preámbulo ni despedida.'}
   if(!casual)return {guide:'Usa español cuidado y directo.'}
   const cues=['Chat informal peruano suave. Puedes escribir en minúsculas, dejar una frase a medias o cambiar de idea. Sin actuación ni chiste obligatorio.']
+  cues.push('Entra directo al tema. Evita «claro», «entiendo», resumir lo que dijo y cerrar ofreciendo ayuda.')
+  if(/^(?:espera|no[, ]+espera|deja|para|un segundo|te iba a decir|me referia|no era eso)\b/.test(s))
+    return {guide:'Te interrumpió. Deja el hilo anterior y atiende la corrección. Si solo pide una pausa, basta una palabra.'}
+  if(/^(?:oye|oe|aylin|hola|volvi|sigues ahi|estas ahi)[!?. ]*$/.test(s))
+    cues.push('Saludo entre conocidos, una frase corta. Sin presentaciones ni inventar cuánto tiempo pasó.')
+  if(/\b(al final|lo consegui|ya pude|ya salio|te acuerdas|eso mismo)\b/.test(s)&&last)
+    cues.push('Si queda claro a qué se refiere, retoma un detalle concreto del intercambio anterior. Si falta contexto, no adivines.')
   if(/\b(solo queria|te cuento|me paso|resulta que|ayer|hoy|al final|termin[eé]|por fin|me salio)\b/.test(s))
     cues.push('Reacciona al detalle que más te llamaría la atención. Nada de convertir la anécdota en tarea.')
   else if(/\b(elige|prefieres|opinas|dame la razon|te gusta|estas de acuerdo)\b/.test(s))

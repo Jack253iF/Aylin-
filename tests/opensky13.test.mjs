@@ -1,0 +1,69 @@
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import {createHash} from 'node:crypto'
+import {mkdtemp,mkdir,writeFile,rm} from 'node:fs/promises'
+import {tmpdir} from 'node:os'
+import {join} from 'node:path'
+import {gate,interruption} from '../desktop/apps/stage-tamagotchi/src/renderer/mic-gate.ts'
+import {openSky,uniqueButton,validateRelease} from '../desktop/apps/stage-tamagotchi/src/main/aylin/opensky.ts'
+import bundled from '../desktop/apps/stage-tamagotchi/src/main/aylin/opensky.json' with { type:'json' }
+import {chatStyle} from '../desktop/apps/stage-tamagotchi/src/main/aylin/chat-style.mjs'
+
+test('only sustained speech interrupts, onset buffers survive reuse',()=>{
+  const frame=new Float32Array(1024).fill(0.08)
+  const check=interruption()
+  assert.equal(check(frame,.02),undefined)
+  check(new Float32Array(1024),.02)
+  for(let i=0;i<3;i++)assert.equal(check(frame,.02),undefined)
+  const onset=check(frame,.02)
+  frame.fill(0)
+  const process=gate()
+  for(const f of onset)process(f,.02)
+  let out
+  for(let i=0;i<8;i++)out=process(frame,.02)
+  assert.equal(out.audio.filter(n=>n>0).length,4096)
+})
+test('chat and spoken prompts react to corrections and keep technical instructions',()=>{
+  assert.match(chatStyle('no, espera').guide,/interrumpió/)
+  assert.match(chatStyle('al final ya salió',[{role:'assistant',content:'¿Arrancó?'}]).guide,/detalle concreto/)
+  assert.equal(chatStyle('explica el error').task,true)
+  assert.equal(chatStyle('me siento solo').sensitive,true)
+})
+const button={id:'ok',role:'button',name:'Guardar',x:50,y:30,width:20,height:10}
+test('reject ambiguous, partial or non-button controls and malformed updates',()=>{
+  for(const controls of [[button,button],[{...button,role:'link'}],[]])assert.throws(()=>uniqueButton({controls},'Guardar'))
+  assert.throws(()=>uniqueButton({controls:[button],truncated:true},'Guardar'))
+  assert.throws(()=>validateRelease({...bundled,commit:'../main'}))
+  assert.throws(()=>validateRelease({...bundled,revision:2,source:'invalid'}))
+  assert.equal(validateRelease({...bundled,source:'a'.repeat(64)}).source,bundled.source)
+})
+test('OpenSky protocol checks destination again after consent', {skip:process.platform==='win32'}, async t=>{
+  const root=await mkdtemp(join(tmpdir(),'sky-'))
+  t.after(()=>rm(root,{recursive:true,force:true}))
+  const folder='driver-sim'
+  await mkdir(join(root,folder))
+  const exe=join(root,folder,'controls.exe')
+  async function install(changed){
+    const code=`#!/usr/bin/env node
+const rl=require('node:readline').createInterface({input:process.stdin})
+rl.on('line',line=>{
+  if(line==='invoke'){console.log('"pressing"');console.log('true');return}
+  const q=JSON.parse(line)
+  if(q.press&&(q.window!=='original'||q.x!==60||q.y!==35))process.exit(1)
+  console.log('"ready"')
+  console.log(JSON.stringify({window:q.press&&${changed}?'other':'original',controls:[${JSON.stringify(button)}]}))
+})`
+    await writeFile(exe,code,{mode:0o700})
+    await writeFile(join(root,'current.json'),JSON.stringify({folder,release:bundled,hash:createHash('sha256').update(code).digest('hex')}))
+  }
+  const signal=AbortSignal.timeout(10000)
+  await install(false)
+  const sky=openSky(root,async()=>true)
+  assert.match(await sky.run('',signal),/Guardar/)
+  assert.match(await openSky(root,async()=>false).run('Guardar',signal),/Cancelado/)
+  assert.match(await sky.run('guardar',signal),/pulsado/)
+  await install(true)
+  await assert.rejects(sky.run('Guardar',signal),/cancelada/)
+  await writeFile(exe,'corrupt')
+  await assert.rejects(sky.run('Guardar',signal),/Instala/)
+})

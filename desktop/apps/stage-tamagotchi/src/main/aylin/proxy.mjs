@@ -145,7 +145,7 @@ export function studio(m, key, backend = 'http://127.0.0.1:11434', beginVoice, h
       if (!Array.isArray(body.messages) || !body.messages.length) return send({ error: 'Faltan mensajes' }, 400)
       const user=body.messages.at(-1)
       const plain=Array.isArray(user?.content)&&user.content.length===1&&user.content[0]?.type==='text'?user.content[0].text:user?.content
-      const intent=desktop&&!body.response_format&&user?.role==='user'&&desktopIntent(plain)
+      const intent=desktop&&!body.response_format&&user?.role==='user'&&desktopIntent(plain,m.c.openSky)
       if(intent){
         const talk=body.aylinVoice===true
         const result=await desktop(intent.op,intent.goal,controller.signal,body.model)
@@ -183,7 +183,7 @@ export function studio(m, key, backend = 'http://127.0.0.1:11434', beginVoice, h
         if(talk){
           payload.max_tokens=256
           payload.reasoning_effort='none'
-          payload.messages[0].content+=' Turno de voz. Contesta de forma oral, breve y sin listas salvo que te pidan detalle.'
+          payload.messages[0].content+=' Turno de voz. Mantén el mismo carácter. Habla en frases cortas con pausas naturales. Sin emojis, risas escritas, acotaciones ni listas salvo que te pidan detalle.'
         }
         const post=()=>request(path,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload),signal})
         r=await post()
@@ -198,6 +198,7 @@ export function studio(m, key, backend = 'http://127.0.0.1:11434', beginVoice, h
       }
       res.writeHead(200, { 'Content-Type': body.stream ? 'text/event-stream' : 'application/json' })
       const decoder=new TextDecoder()
+      if(controller.signal.aborted)return
       const say=last.role==='user'&&(m.c.leerVoz||talk)&&!body.response_format?beginVoice?.(talk):undefined
       let spoken
       const output=reader(say?piece=>{spoken=say(piece)}:undefined)

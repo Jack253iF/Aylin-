@@ -1,6 +1,7 @@
 import { defineInvokeEventa } from '@moeru/eventa'
 
 export interface AylinConfig {
+  openSky:boolean
   ensayos:boolean
   ausente:boolean
   taller: boolean
@@ -84,6 +85,7 @@ export interface AylinState {
   habits: { h: number, days: number }[]
   events: { id: number, kind: string, t: number, text: string, tone?: string, reply?: string, note: string, question: string }[]
 }
+export const skyDriver=defineInvokeEventa<string,'status'|'install'|'update'>('eventa:invoke:aylin:opensky')
 export const aylinState = defineInvokeEventa<AylinState>('eventa:invoke:aylin:state')
 export const aylinSettings = defineInvokeEventa<AylinState, Partial<AylinConfig>>('eventa:invoke:aylin:settings')
 export const aylinForget = defineInvokeEventa<AylinState, number | 'all'>('eventa:invoke:aylin:forget')

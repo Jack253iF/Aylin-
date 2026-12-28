@@ -4,7 +4,7 @@ import { useProviderConfigStore } from '@proj-airi/stage-ui/stores/providers/con
 import { useProviderStore } from '@proj-airi/stage-ui/stores/providers/provider'
 import LocalTalk from '../../components/LocalTalk.vue'
 import { useRouter, useRoute } from 'vue-router'
-import { presence, social } from '../../../shared/aylin'
+import { skyDriver, presence, social } from '../../../shared/aylin'
 import type { AylinState, SocialState } from '../../../shared/aylin'
 import { useElectronEventaInvoke } from '@proj-airi/electron-vueuse'
 import { Button } from '@proj-airi/ui'
@@ -180,7 +180,22 @@ function preset(playful: boolean) {
   Object.assign(c.carácter, playful ? { timidez: 12, orgullo: 68, rebeldía: 82, picardía: 90, imaginación: 85, sarcasmo: 68 } : { timidez: 65, orgullo: 32, rebeldía: 20, picardía: 32, imaginación: 64, sarcasmo: 15 })
   Object.assign(c.rasgos, playful ? { humor: 85, iniciativa: 74, escepticismo: 65 } : { humor: 38, iniciativa: 36, escepticismo: 55 })
 }
+const driver=useElectronEventaInvoke(skyDriver)
+const skyStatus=ref(''), installing=ref(false)
+async function setDriver(enabled:boolean){
+  state.value=await write({openSky:enabled})
+}
+async function manageSky(op:'status'|'install'|'update'){
+  if(installing.value)return
+  installing.value=true
+  try{
+    skyStatus.value=await driver(op)
+    if(op!=='status'&&skyStatus.value.startsWith('Instalado'))await setDriver(true)
+  }catch(e){skyStatus.value=String(e)}
+  finally{installing.value=false}
+}
 async function loadPanel(){
+  if(panel.value==='pc')await manageSky('status')
   if(['modelo','vision','oido'].includes(panel.value))await scan()
   if(['discord','voz'].includes(panel.value))await action('state')
 }
@@ -226,7 +241,7 @@ onMounted(async () => { await refresh(); await loadPanel() })
         <label class="my-2 flex flex-col">Sensibilidad del detector anterior · {{ state.config.corteVoz || 'apagado' }}
           <input v-model.number="state.config.corteVoz" type="range" min="0" max="100">
         </label>
-        <p>En el modo por turnos puedes pulsar Detener para cortar la respuesta.</p>
+        <p>Para interrumpirme con el micrófono del avatar, ajusta la detección en Oído.</p>
         <div class="mt-3 flex flex-col gap-3">
           <label><input v-model="state.config.leerVoz" type="checkbox"> Leer respuestas en voz alta</label>
           <p class="text-sm">Desactiva la voz anterior para evitar que hablen dos voces. Guarda antes de probar.</p>
@@ -262,11 +277,22 @@ onMounted(async () => { await refresh(); await loadPanel() })
       </template>
       <template v-else-if="panel==='pc'">
         <h3>Control del PC · Windows</h3>
+        <label>Motor de botones
+          <select :value="state.config.openSky?'sky':'native'" @change="setDriver(($event.target as HTMLSelectElement).value==='sky')">
+            <option value="native">Windows incluido</option>
+            <option value="sky">OpenSky</option>
+          </select>
+        </label>
+        <p>OpenSky lee controles y pulsa un botón por nombre exacto. Se instala desde saadkamal/opensky y se activa al instalar. Las actualizaciones compatibles se consultan solo al pulsar el botón.</p>
+        <Button label="Instalar o restaurar OpenSky" :disabled="installing" @click="manageSky('install')" />
+        <Button label="Buscar actualización en GitHub" :disabled="installing" @click="manageSky('update')" />
+        <p role="status">{{ installing ? 'Comprobando OpenSky…' : skyStatus }}</p>
         <p>Di «lista los controles», «pulsa el botón Guardar» o «señala el botón Guardar». Las acciones requieren confirmación. Para señalar desde este panel activa Visión.</p>
         <Button label="Windows · Enumerar controles visibles en 4 s" @click="sense('inspect')" />
         <input v-model="goal" placeholder="Elemento que quieres señalar, por ejemplo la lupa" class="rounded-lg bg-neutral-500/10 p-2">
         <Button label="Windows · Activar por nombre exacto en 4 s" :disabled="!goal.trim()" @click="sense('control')" />
-        <p>Escribe un control o hasta cuatro separados por →. Cambia a la ventana destino. Cada paso pide permiso y la secuencia se detiene si no se puede verificar. Comprueba la aplicación y la acción antes de aceptar.</p>
+        <p v-if="!state.config.openSky">Escribe un control o hasta cuatro separados por →. Cambia a la ventana destino. Cada paso pide permiso y la secuencia se detiene si no se puede verificar. Comprueba la aplicación y la acción antes de aceptar.</p>
+        <p>Señalar usa Visión y el cursor de Windows, independientemente del motor de botones.</p>
         <Button label="Señalar en 4 segundos y consultar antes del clic" :disabled="!goal.trim()" @click="sense('point')" />
         <Button label="Abrir controles avanzados del PC" @click="router.push('/settings/modules/mcp')" />
         <p class="whitespace-pre-line" role="status">{{ result || status }}</p>

@@ -1,3 +1,5 @@
+import { openSky } from './opensky'
+import { skyDriver } from '../../shared/aylin'
 import { setupPresence } from './presence'
 import { setupSocial } from './social'
 import { spawn } from 'node:child_process'
@@ -67,7 +69,9 @@ export async function startAylinLocal() {
   mkdirSync(dir, { recursive: true, mode: 0o700 })
   const mind = new Mind(join(dir, 'memoria.sqlite'))
   const social = setupSocial(mind)
-  const cancelPresence = setupPresence(mind, social.say, social.connected)
+  const sky=openSky(join(app.getPath('userData'),'opensky'),async(message,detail)=>
+    (await dialog.showMessageBox({title:'Aylin · OpenSky',message,detail,buttons:['Cancelar','Aceptar'],cancelId:0,defaultId:0})).response===1)
+  const cancelPresence = setupPresence(mind, social.say, social.connected, sky.run)
   const secret = randomBytes(32).toString('hex')
   const server = studio(mind, secret, undefined, social.begin, social.hear, social.warm, cancelPresence.desktop)
   server.listen(8765, '127.0.0.1')
@@ -92,6 +96,10 @@ export async function startAylinLocal() {
   })
   const context = createContext(ipcMain).context
   const snapshot = () => ({ config: mind.c, ...mind.state(), reflections: mind.reflections() })
+  defineInvokeHandler(context, skyDriver, op=>{
+    if(!['status','install','update'].includes(op))throw Error('Operación desconocida')
+    return sky.manage(op)
+  })
   defineInvokeHandler(context, aylinState, snapshot)
   defineInvokeHandler(context, cutoff, ()=>mind.c.leerVoz && social.active() ? mind.c.corteVoz : 0)
   defineInvokeHandler(context, expression, q=>mind.expression(String(q.text).slice(0,1000)))
