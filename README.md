@@ -1,8 +1,110 @@
 # Aylin — escritorio local
 
-**Versión 1.0.0 · Windows 10/11 x64 · Español por defecto**
+**Versión 1.1.0 · Windows 10/11 x64 · Español por defecto**
 
 Aylin es una compañera digital personal basada en el escritorio de código abierto de AIRI, conservando su avatar, chat, voz, selector de modelo y ajustes. Esta edición no requiere una cuenta de AIRI, créditos Flux ni suscripción. La generación de texto se realiza mediante Ollama instalado en la misma computadora.
+
+## 1.1 · Módulos locales
+
+Para actualizar, cierra Aylin desde la bandeja y usa [el mismo instalador](#instalar-o-actualizar). Conserva tus parámetros de ubicación. Haz una copia del código personalizado y la base de datos antes de actualizar. El instalador guarda una copia de los archivos de companion que va a reemplazar y que difieren de esta versión en una carpeta respaldo con fecha. No combina cambios de otras versiones. Si ya tienes Qwen-TTS operativo, no necesitas repetir el parámetro opcional para instalar sus dependencias.
+
+| Ajustes → Módulos | Qué encontrarás |
+|---|---|
+| Modelo | Modelos locales de Ollama, tamaño en disco, memoria de GPU y contexto |
+| Oído | Micrófono, umbral de detección, transcripción y conversación local en español |
+| Voz | Piper, Kokoro, Windows o Qwen3-TTS con una referencia autorizada |
+| Visión | Permiso de captura y preguntas al modelo elegido |
+| Mente | Identidad, personalidad, emociones, expresiones y autocrítica |
+| Memoria | Diario, recuerdos, hábitos, análisis y retención |
+| Iniciativa y taller | Ideas, proyectos, intervalos y horario de silencio |
+| Control del PC | Controles de Windows, señalamiento y acciones con confirmación |
+| Discord | Bot opcional. Este módulo requiere conexión externa |
+
+### Primera conversación
+
+1. Abre **Modelo → Detectar de nuevo**. Selecciona un modelo y pulsa **Usar este modelo**. La lista consulta Ollama en 127.0.0.1:11434. Se filtran entradas remotas, embeddings y modelos de clasificación conocidos. Un modelo local personalizado debe admitir chat. Si faltan modelos, compara con `ollama list` en el mismo perfil y comprueba que ambos usen el mismo servidor.
+2. En **Voz**, elige un motor y pulsa **Guardar voz y escuchar**. Piper ofrece una referencia ligera. Para la muestra opcional consulta [Qwen-TTS](#voz-opcional-con-una-muestra). El proceso de Qwen conserva la referencia durante tres minutos sin uso. Al cambiar de modelo pesado, espera a que libere la GPU si falta memoria.
+3. Abre **Oído → Preparar modelo y voz**. Esta precarga opcional solicita a Ollama 4096 tokens de contexto y diez minutos de permanencia, prepara Whisper y, si está seleccionado, Qwen-TTS. Después pulsa **Iniciar conversación**. También puedes usar **Hablar** en el chat. Comprueba que el medidor se mueve. Si usas auriculares Bluetooth, selecciona la entrada correcta. Windows debe permitir el micrófono a aplicaciones de escritorio.
+4. Habla, deja medio segundo de silencio y espera la respuesta. Cada intervención admite unos 28 segundos. Mientras Aylin genera y habla, se descarta la entrada para evitar el eco. Pulsa **Detener** para cortar. Al ocultar la página o cerrar el módulo se detiene la captura. El modo hablado lee sus respuestas aunque esté deshabilitada la lectura del chat escrito. Usa un hilo separado de cuatro intercambios recientes que se limpia al detener la sesión. El diario mantiene los turnos que superan sus filtros si está activado. El micrófono privado requiere desconectar el bot.
+
+### GPU y visión
+
+En **Modelo** pulsa **Actualizar GPU y contexto** con el modelo cargado. Ollama informa del tamaño cargado y la parte asignada a VRAM. La lectura no mide utilización instantánea ni incluye el avatar o la voz. Si ves CPU, contrasta con `ollama ps` y `nvidia-smi`. Comprueba el controlador NVIDIA y la VRAM libre. Prueba con Piper y un modelo más pequeño. Si Aylin arranca su propio Ollama configura una petición simultánea, un modelo residente y caché q8_0 por defecto. Si ya hay servidor, conserva su configuración. Whisper usa CPU int8 con tres hilos. Qwen-TTS opcional necesita CUDA. La velocidad real depende del modelo y del equipo.
+
+Para capturas usa un modelo cuyo panel indique **Admite imágenes**. Visión envía la imagen al modelo activo sin cargar otro modelo visual. Guarda el permiso antes de pulsar **Mirar en 4 segundos**. Si el servidor no informa de capacidades, la compatibilidad se confirma al intentar la petición.
+
+### Qué cambia al actualizar
+
+Al crear o migrar un perfil se activan una vez autonomía, autocrítica reversible, taller, ideas privadas y trabajo en ausencia. Puedes desactivarlos y guardar. Se mantienen tus permisos de pantalla y ajustes de iniciativa pública. El micrófono requiere pulsar el botón. Las notas históricas siguientes pueden mencionar rutas o valores predeterminados anteriores.
+
+## Instalar o actualizar
+
+**Si ya instalaste la edición anterior:** cierra AIRI/Aylin y sus antiguas ventanas de PowerShell o CMD (incluido el servidor de memoria del puerto 8765). Descarga o actualiza este repositorio. No borres la carpeta `%USERPROFILE%\.aylin`: contiene la memoria de la edición anterior.
+
+1. Ten instalado [Python 3.11 x64](https://www.python.org/downloads/windows/) con el lanzador py, [Node.js 24 LTS](https://nodejs.org/), pnpm 11.24.0 y [Ollama](https://ollama.com/download/windows). Si falta pnpm, ejecuta una vez `npm install -g pnpm@11.24.0`.
+2. Instala un modelo de Ollama si no tienes ninguno. Para una RTX 3060 de 12 GB y 16 GB de RAM, empieza con un modelo de 4B–8B cuantizado a 4 bits; el tamaño y uso de VRAM varían por arquitectura/contexto. Ejemplo: `ollama pull qwen3:4b`. No necesitas descargar otro si ya tienes uno local compatible.
+3. Abre PowerShell en la raíz del repositorio y ejecuta **una sola vez**:
+
+   ```powershell
+   powershell -NoProfile -ExecutionPolicy Bypass -File .\Instalar-Aylin.ps1
+   ```
+
+   La primera compilación necesita Internet para las dependencias y los recursos locales incluidos, espacio de disco y tiempo. El script no exige privilegios de administrador. El cambio de política se limita al proceso que lo ejecuta. Si Ollama estaba abierto al desactivar su nube, sal de Ollama desde su bandeja y vuelve a abrirlo desde Inicio (no hace falta reiniciar Windows).
+4. Cierra PowerShell. Abre **Aylin** desde el escritorio o Inicio, o ejecuta `%LOCALAPPDATA%\Programs\Aylin\Aylin.exe`. Si Ollama ya está abierto, Aylin lo reutiliza. Si no, intenta arrancar Ollama en segundo plano sin CMD, limitado a esta PC; al salir detiene únicamente el proceso que ella inició.
+
+No uses `npm start`, `pnpm dev` ni el antiguo panel. La aplicación empaquetada es una aplicación gráfica, no un servidor de desarrollo. Electron y Ollama tienen sus procesos normales de fondo; los ajustes y chat mantienen sus ventanas nativas cuando los abras.
+
+**Para actualizar:** cierra Aylin, actualiza el repositorio y vuelve a ejecutar el mismo instalador. No vuelvas a instalar tus modelos.
+
+### Primer inicio
+
+Sigue [Primera conversación](#primera-conversación). No necesitas cuenta ni clave de API.
+
+### Privacidad realista
+
+| Componente | Política de esta edición |
+|---|---|
+| Cuenta, Flux, pagos | No se inicia el mecanismo de autenticación hospedada; no se ofrece compra. |
+| Modelos de chat | Solo Ollama local en `127.0.0.1:11434`; catálogo de modelos instalados, rechazo de modelos cloud. |
+| Memoria y estado | Una base SQLite en `%USERPROFILE%\.aylin\memoria.sqlite`, reutiliza la creada por la edición 0.2. |
+| Puertos internos | El puente de memoria es parte del proceso principal, escucha solo en la propia PC (8765) y usa una clave efímera interna. El canal nativo también se limita a loopback. No se abre una web de configuración. |
+| Red | Se bloquean solicitudes HTTP/HTTPS/WS/WSS externas del renderer y HTTP/HTTPS mediante fetch del proceso principal; se desactivan reportes, analítica hospedada, políticas remotas y actualizaciones automáticas. No es un cortafuegos de Windows. |
+| Ollama | El instalador establece `disable_ollama_cloud: true` en `%USERPROFILE%\.ollama\server.json`, respetando otras propiedades; reinicia Ollama para aplicar. |
+| Integraciones | Discord es opcional y se activa por sesión. Las demás APIs externas, marketplace, descargas externas en tiempo de ejecución y sincronización cloud no forman parte del modo local. Herramientas MCP externas iniciadas voluntariamente son procesos independientes: no las habilites si quieres aislamiento. |
+
+El modo local no requiere Internet **para chat con un modelo ya descargado y los recursos instalados**. El instalador sí. No se promete aislamiento de todo el sistema operativo. Si se desea esa garantía, configura un cortafuegos saliente para los ejecutables después de comprobar que se permite el tráfico loopback.
+
+### Rendimiento
+
+- **Modo ligero (predeterminado):** una sola generación del modelo por turno; extracción local de temas/curiosidades, cambios de ánimo y rasgos mediante reglas ligeras, sin una segunda generación.
+- **Análisis profundo (opcional):** permite una segunda inferencia de corta duración con el mismo modelo elegido en Ollama; puede competir por VRAM y aumentar la latencia.
+- Sin precarga automática de inferencia ni ping de chat periódico para Ollama. Las comprobaciones de conectividad y catálogo sí se realizan.
+- Configuración sugerida para 16 GB de RAM: no actives análisis profundo al principio; utiliza un modelo 4B–8B Q4, avatar Live2D y no cargues simultáneamente reconocimiento/TTS pesados si no los necesitas. El uso real depende de los modelos y controladores.
+- El modelo generativo no es una conciencia real. La personalidad, memoria, hábitos, curiosidad y emociones son estados de software editables. No se afirma que sienta experiencias.
+
+### Solución de problemas
+
+- **No aparecen modelos**: espera unos segundos a que Ollama arranque; si no arranca, abre Ollama desde Inicio, ejecuta `ollama list` una vez para confirmar los modelos descargados y vuelve a comprobar la conexión en Aylin.
+- **Puerto 8765 ocupado**: cierra la antigua versión y su servidor de memoria antes de iniciar Aylin; no se mata automáticamente ningún otro programa.
+- **Faltan voces**: usa un proveedor local y archivos de modelo ya disponibles. Los modelos de voz que precisan una descarga externa no pueden descargarse mientras Aylin está en modo local.
+- **Datos anteriores**: la memoria SQLite se conserva. El escritorio Aylin tiene una identidad propia de aplicación y sus ajustes nativos pueden empezar de cero. La carpeta de datos anterior no se borra. Exporta/importa personajes desde la interfaz nativa si lo necesitas.
+- Eliminar recuerdos de Mente de Aylin no elimina el historial de chats nativo. Administra ese historial aparte desde Datos.
+- La conexión opcional de Discord se ejecuta en un módulo aparte que requiere Internet. Sin conectar el bot puedes usar el chat y Piper sin Internet tras instalar los recursos.
+
+## Organización
+
+- `desktop/`: código fuente completo del escritorio y sus paquetes, basado en AIRI; se mantienen sus identificadores técnicos internos por compatibilidad y su licencia MIT.
+- `desktop/apps/stage-tamagotchi/src/main/aylin/`: memoria cognitiva, almacenamiento y puente local.
+- `desktop/apps/stage-tamagotchi/src/renderer/pages/settings/aylin.vue`: ajustes de personalidad dentro del escritorio.
+- `Instalar-Aylin.ps1`: único instalador para Windows; compila y crea accesos directos.
+- `tests/`: pruebas automáticas del núcleo de memoria y comunicación local.
+- `docs/DESARROLLO.md`: estado técnico, limitaciones y siguientes pasos.
+- `UPSTREAM`: versión de la base AIRI y trazabilidad de licencia.
+
+Pruebas del núcleo: `npm test` con Node 24, sin descargar modelos.
+
+
+## Historial de versiones
 
 ## 1.0 · Autocrítica y taller en tu ausencia
 
@@ -89,7 +191,7 @@ Elige qwen3-vl:8b en Mente de Aylin y envía un mensaje con ese modelo. Activa *
 2. Junto al ejecutable abre la carpeta **companion**. Guarda allí **mi-voz.wav** con 3 a 15 segundos de una sola persona, sin música, eco ni ruido. Usa tu voz o una voz con permiso explícito. No subas la muestra al repositorio.
 3. Opcionalmente guarda **mi-voz.txt** en UTF-8 con las palabras exactas del audio para usar el modo con transcripción. Al cambiar de audio actualiza o elimina el TXT. Sin texto se usa únicamente la identidad vocal.
 4. En voz, desactiva la voz directa de Windows, marca **Qwen3-TTS** y **Leer respuestas en voz alta**. Pulsa **Guardar voz y escuchar**. Comprueba qué motor terminó la prueba. Si falla Qwen, se intenta Kokoro si está marcado, después Piper y Windows. Discord conserva su voz independiente de la muestra.
-5. La primera frase carga el modelo [Qwen3-TTS 0.6B Base](https://huggingface.co/Qwen/Qwen3-TTS-12Hz-0.6B-Base). Se reutiliza la referencia y se cierra el proceso tras 90 segundos de inactividad. Se exigen 3 GiB libres al iniciar como precaución, sin garantía de que alcancen. Si la generación tarda más de 48 segundos por fragmento se cancela. Si la RTX 3060 se satura con el modelo visual, desmarca Qwen y prueba Piper en CPU. Para retirar la muestra, cierra Aylin y elimina ambos archivos locales.
+5. La primera frase carga el modelo [Qwen3-TTS 0.6B Base](https://huggingface.co/Qwen/Qwen3-TTS-12Hz-0.6B-Base). Se reutiliza la referencia y se cierra el proceso tras 180 segundos de inactividad. Se exigen 3 GiB libres al iniciar como precaución, sin garantía de que alcancen. Si la generación tarda más de 48 segundos por fragmento se cancela. Si la RTX 3060 se satura con el modelo visual, desmarca Qwen y prueba Piper en CPU. Para retirar la muestra, cierra Aylin y elimina ambos archivos locales.
 
 ## 0.8.1 · Recuperar el chat y la lectura en Windows
 
@@ -228,71 +330,3 @@ Elige **Traviesa y directa** o **Tranquila y reflexiva**, ajusta los controles d
 
 El bot no usa tu cuenta personal ni controla el ratón. No entra en llamadas privadas de mensajes directos. El modelo y la transcripción se ejecutan en tu PC. Discord transporta mensajes y audio por Internet. La conversación pública no recibe los recuerdos de escritorio, el diario ni el texto privado del estilo. El modo de voz de Discord es experimental y requiere verificación con tu servidor y equipo.
 
-## Instalar o actualizar
-
-**Si ya instalaste la edición anterior:** cierra AIRI/Aylin y sus antiguas ventanas de PowerShell o CMD (incluido el servidor de memoria del puerto 8765). Descarga o actualiza este repositorio. No borres la carpeta `%USERPROFILE%\.aylin`: contiene la memoria de la edición anterior.
-
-1. Ten instalado [Python 3.11 x64](https://www.python.org/downloads/windows/) con el lanzador py, [Node.js 24 LTS](https://nodejs.org/), pnpm 11.24.0 y [Ollama](https://ollama.com/download/windows). Si falta pnpm, ejecuta una vez `npm install -g pnpm@11.24.0`.
-2. Instala un modelo de Ollama si no tienes ninguno. Para una RTX 3060 de 12 GB y 16 GB de RAM, empieza con un modelo de 4B–8B cuantizado a 4 bits; el tamaño y uso de VRAM varían por arquitectura/contexto. Ejemplo: `ollama pull qwen3:4b`. No necesitas descargar otro si ya tienes uno local compatible.
-3. Abre PowerShell en la raíz del repositorio y ejecuta **una sola vez**:
-
-   ```powershell
-   powershell -NoProfile -ExecutionPolicy Bypass -File .\Instalar-Aylin.ps1
-   ```
-
-   La primera compilación necesita Internet para las dependencias y los recursos locales incluidos, espacio de disco y tiempo. El script no exige privilegios de administrador. El cambio de política se limita al proceso que lo ejecuta. Si Ollama estaba abierto al desactivar su nube, sal de Ollama desde su bandeja y vuelve a abrirlo desde Inicio (no hace falta reiniciar Windows).
-4. Cierra PowerShell. Abre **Aylin** desde el escritorio o Inicio, o ejecuta `%LOCALAPPDATA%\Programs\Aylin\Aylin.exe`. Si Ollama ya está abierto, Aylin lo reutiliza. Si no, intenta arrancar Ollama en segundo plano sin CMD, limitado a esta PC; al salir detiene únicamente el proceso que ella inició.
-
-No uses `npm start`, `pnpm dev` ni el antiguo panel. La aplicación empaquetada es una aplicación gráfica, no un servidor de desarrollo. Electron y Ollama tienen sus procesos normales de fondo; los ajustes y chat mantienen sus ventanas nativas cuando los abras.
-
-**Para actualizar:** cierra Aylin, actualiza el repositorio y vuelve a ejecutar el mismo instalador. No vuelvas a instalar tus modelos.
-
-### Primer inicio
-
-- Pulsa **Configurar modelo local**. Elige Ollama, conecta y selecciona un modelo de los que ya están descargados.
-- No necesitas una API key, introducir una URL, iniciar sesión ni configurar un segundo modelo.
-- Ajusta voz/avatar en la interfaz original. Para reconocimiento local de voz, selecciona Sherpaw con el modelo multilingüe incluido en la compilación. Algunos modelos neuronales opcionales de voz requieren archivos adicionales que se deben obtener antes de trabajar sin Internet.
-- Abre Ajustes → **Mente de Aylin** para editar rasgos, emociones base, memoria, aprendizaje, diario y uso de recursos. Los cambios se guardan con el botón Guardar cambios; la memoria también se puede consultar o eliminar.
-
-### Privacidad realista
-
-| Componente | Política de esta edición |
-|---|---|
-| Cuenta, Flux, pagos | No se inicia el mecanismo de autenticación hospedada; no se ofrece compra. |
-| Modelos de chat | Solo Ollama local en `127.0.0.1:11434`; catálogo de modelos instalados, rechazo de modelos cloud. |
-| Memoria y estado | Una base SQLite en `%USERPROFILE%\.aylin\memoria.sqlite`, reutiliza la creada por la edición 0.2. |
-| Puertos internos | El puente de memoria es parte del proceso principal, escucha solo en la propia PC (8765) y usa una clave efímera interna. El canal nativo también se limita a loopback. No se abre una web de configuración. |
-| Red | Se bloquean solicitudes HTTP/HTTPS/WS/WSS externas del renderer y HTTP/HTTPS mediante fetch del proceso principal; se desactivan reportes, analítica hospedada, políticas remotas y actualizaciones automáticas. No es un cortafuegos de Windows. |
-| Ollama | El instalador establece `disable_ollama_cloud: true` en `%USERPROFILE%\.ollama\server.json`, respetando otras propiedades; reinicia Ollama para aplicar. |
-| Integraciones | Discord es opcional y se activa por sesión. Las demás APIs externas, marketplace, descargas externas en tiempo de ejecución y sincronización cloud no forman parte del modo local. Herramientas MCP externas iniciadas voluntariamente son procesos independientes: no las habilites si quieres aislamiento. |
-
-El modo local no requiere Internet **para chat con un modelo ya descargado y los recursos instalados**. El instalador sí. No se promete aislamiento de todo el sistema operativo. Si se desea esa garantía, configura un cortafuegos saliente para los ejecutables después de comprobar que se permite el tráfico loopback.
-
-### Rendimiento
-
-- **Modo ligero (predeterminado):** una sola generación del modelo por turno; extracción local de temas/curiosidades, cambios de ánimo y rasgos mediante reglas ligeras, sin una segunda generación.
-- **Análisis profundo (opcional):** permite una segunda inferencia de corta duración con el mismo modelo elegido en Ollama; puede competir por VRAM y aumentar la latencia.
-- Sin precarga automática de inferencia ni ping de chat periódico para Ollama. Las comprobaciones de conectividad y catálogo sí se realizan.
-- Configuración sugerida para 16 GB de RAM: no actives análisis profundo al principio; utiliza un modelo 4B–8B Q4, avatar Live2D y no cargues simultáneamente reconocimiento/TTS pesados si no los necesitas. El uso real depende de los modelos y controladores.
-- El modelo generativo no es una conciencia real. La personalidad, memoria, hábitos, curiosidad y emociones son estados de software editables. No se afirma que sienta experiencias.
-
-### Solución de problemas
-
-- **No aparecen modelos**: espera unos segundos a que Ollama arranque; si no arranca, abre Ollama desde Inicio, ejecuta `ollama list` una vez para confirmar los modelos descargados y vuelve a comprobar la conexión en Aylin.
-- **Puerto 8765 ocupado**: cierra la antigua versión y su servidor de memoria antes de iniciar Aylin; no se mata automáticamente ningún otro programa.
-- **Faltan voces**: usa un proveedor local y archivos de modelo ya disponibles. Los modelos de voz que precisan una descarga externa no pueden descargarse mientras Aylin está en modo local.
-- **Datos anteriores**: la memoria SQLite se conserva. El escritorio Aylin tiene una identidad propia de aplicación y sus ajustes nativos pueden empezar de cero. La carpeta de datos anterior no se borra. Exporta/importa personajes desde la interfaz nativa si lo necesitas.
-- Eliminar recuerdos de Mente de Aylin no elimina el historial de chats nativo. Administra ese historial aparte desde Datos.
-- La conexión opcional de Discord se ejecuta en un módulo aparte que requiere Internet. Sin conectar el bot puedes usar el chat y Piper sin Internet tras instalar los recursos.
-
-## Organización
-
-- `desktop/`: código fuente completo del escritorio y sus paquetes, basado en AIRI; se mantienen sus identificadores técnicos internos por compatibilidad y su licencia MIT.
-- `desktop/apps/stage-tamagotchi/src/main/aylin/`: memoria cognitiva, almacenamiento y puente local.
-- `desktop/apps/stage-tamagotchi/src/renderer/pages/settings/aylin.vue`: ajustes de personalidad dentro del escritorio.
-- `Instalar-Aylin.ps1`: único instalador para Windows; compila y crea accesos directos.
-- `tests/`: pruebas automáticas del núcleo de memoria y comunicación local.
-- `docs/DESARROLLO.md`: estado técnico, limitaciones y siguientes pasos.
-- `UPSTREAM`: versión de la base AIRI y trazabilidad de licencia.
-
-Pruebas del núcleo: `npm test` con Node 24, sin descargar modelos.

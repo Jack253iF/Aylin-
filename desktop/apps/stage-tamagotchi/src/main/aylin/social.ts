@@ -46,7 +46,7 @@ export function setupSocial(mind: Mind) {
     })
     return proc
   }
-  async function send(q:{op:string,token?:string,channel?:string,mode?:string,text?:string,natural?:boolean,qwen?:boolean}): Promise<SocialState> {
+  async function send(q:{op:string,audio?:string,token?:string,channel?:string,mode?:string,text?:string,natural?:boolean,qwen?:boolean}): Promise<SocialState> {
     if (q.op === 'setup' || q.op === 'invite') {
       if (q.op === 'invite' && !/^\d+$/.test(state.bot)) throw new Error('Conecta tu bot primero.')
       await shell.openExternal(q.op === 'setup' ? 'https://discord.com/developers/applications' : 'https://discord.com/oauth2/authorize?client_id=' + state.bot + '&scope=bot&permissions=3148800')
@@ -58,13 +58,14 @@ export function setupSocial(mind: Mind) {
     const settings = { bromas:c.bromasDiscord, libre:c.iniciativaDiscord, timidez:c.carácter.timidez, picardía:c.carácter.picardía, rebeldía:c.carácter.rebeldía, independencia:c.carácter.independencia, edad:c.edad, modelo: c.modelo, rasgos: { humor: c.rasgos.humor }, franqueza: c.franqueza, ocurrencias: c.ocurrencias, velocidad: c.velocidad, locutor: c.locutor, qwen:q.qwen===true, natural: q.natural ?? c.vozNatural }
     const key = ++id
     const speaking = q.op === 'read' || q.op === 'test'
-    const payload = { id: key, settings, op: speaking ? 'say' : q.op, token: q.op === 'login' ? q.token : undefined, channel: q.channel, mode: q.mode, text: q.op === 'test' ? '¡Hola! Soy Aylin. A ver, ¿qué te parece cómo sueno ahora?' : q.text?.slice(0, 1200) }
+    const payload = { id: key, settings, audio:q.audio, op: speaking ? 'say' : q.op, token: q.op === 'login' ? q.token : undefined, channel: q.channel, mode: q.mode, text: q.op === 'test' ? '¡Hola! Soy Aylin. A ver, ¿qué te parece cómo sueno ahora?' : q.text?.slice(0, 1200) }
     return new Promise((resolve, reject) => {
       const timer = setTimeout(() => pending.get(key)?.(), 85000)
       pending.set(key, (msg) => {
         clearTimeout(timer)
         pending.delete(key)
         if (!msg || msg.error) return reject(new Error(msg?.error || 'No se pudo iniciar el módulo de voz y Discord. Revisa la instalación.'))
+        if(q.op==='hear'||q.op==='warm')return resolve(msg.result??empty)
         if (!speaking && msg.result) state = msg.result
         resolve(state)
       })
@@ -117,7 +118,16 @@ export function setupSocial(mind: Mind) {
   })
   return {
     connected:()=>Boolean(state.bot),
-    begin:()=>audio.begin(),
+    begin:(force=false)=>audio.begin(force),
+    warm:async()=>{
+      if(state.bot)throw Error('Desconecta Discord antes de hablar en privado.')
+      return (await send({op:'warm',qwen:mind.c.vozQwen&&!mind.c.vozWindows})).voiceStatus
+    },
+    hear:async(data:string)=>{
+      if(state.bot)throw Error('Desconecta Discord para usar el micrófono privado.')
+      const result=await send({op:'hear',audio:data})
+      return result.transcript||''
+    },
     active:audio.active,
     cancel:audio.cancel,
     say(text:string){

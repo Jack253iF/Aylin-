@@ -95,6 +95,12 @@ const router = createRouter({
   routes: windowRoutes(routes as RouteRecordRaw[]),
 })
 
+router.beforeEach(to=>{
+  const path=to.path.replace(/\/$/,'')
+  const alias:Record<string,string>={consciousness:'modelo',hearing:'oido',speech:'voz',vision:'vision','messaging-discord':'discord','memory-short-term':'memoria','memory-long-term-memories':'memoria'}
+  const name=path.match(/^\/settings\/modules\/([^/]+)/)?.[1]
+  if(name&&Object.hasOwn(alias,name))return {path:'/settings/aylin',query:{panel:alias[name]}}
+})
 router.beforeEach(to => /\/settings\/(?:account|flux|usage|subscription|system\/analytics|cloud)(?:\/|$)/.test(to.path) ? '/settings' : undefined)
 
 if (import.meta.hot) {

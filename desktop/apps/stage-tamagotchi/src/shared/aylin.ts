@@ -91,6 +91,7 @@ export const aylinForget = defineInvokeEventa<AylinState, number | 'all'>('event
 export const aylinRemember = defineInvokeEventa<AylinState, { kind: 'recuerdo' | 'entorno', text: string }>('eventa:invoke:aylin:remember')
 export interface SocialState {
   status: string
+  transcript?:string
   voiceStatus?:string
   joined: boolean
   bot: string

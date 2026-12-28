@@ -34,7 +34,10 @@ def speak(text):
         prompt = model.create_voice_clone_prompt(ref_audio=str(ref), ref_text=transcript or None,
                                                  x_vector_only_mode=not transcript)
         stamp = version
-    waves, rate = model.generate_voice_clone(text=text, language='Spanish', voice_clone_prompt=prompt)
+    if text is None:
+        return ''
+    with torch.inference_mode():
+        waves, rate = model.generate_voice_clone(text=text, language='Spanish', voice_clone_prompt=prompt)
     data = io.BytesIO()
     sf.write(data, waves[0], rate, format='WAV', subtype='PCM_16')
     return base64.b64encode(data.getvalue()).decode('ascii')

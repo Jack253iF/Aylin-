@@ -66,6 +66,8 @@ class WhisperModel:
                     child.stdin.write(json.dumps(data) + '\n')
                     child.stdin.flush()
                 try:
+                    send(id=0,op='warm',qwen=False)
+                    self.assertEqual(json.loads(lines.get(timeout=4)),{'id':0,'result':'Whisper listo.'})
                     send(id=1,op='say',text='Hola',speed=100,speaker=0)
                     self.assertEqual(lines.get(timeout=4),'PLAYING')
                     send(id=2,op='hear',audio='AAAA')

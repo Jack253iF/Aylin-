@@ -31,7 +31,7 @@ export const defaults = {
   nombre: 'Aylin', edad:24,
   estiloVivo:true, chatInformal:true, muestras:'Tú: oe / Aylin: dimeee\nTú: iba a dormir temprano y ya son las 3 / Aylin: ah bueno, temprano en la mañana sí es',
   vozWindows:false,
-  ensayos:false, ausente:false, taller: false, corteVoz: 0, carácter: character, bromasDiscord: false, iniciativaDiscord: false, ideasPrivadas: false,
+  ensayos:true, ausente:true, taller: true, corteVoz: 0, carácter: character, bromasDiscord: false, iniciativaDiscord: false, ideasPrivadas: true,
   iniciativaLibre: false, visionInicio: false, vozQwen:false, vozNatural: false,
   franqueza: 72, ocurrencias: 48, brevedad: 70,
   leerVoz: false, locutor: 0, velocidad: 103,
@@ -50,7 +50,7 @@ export const defaults = {
   percepción: false,
   filosófica: true,
   diario: true,
-  autonomía: false,
+  autonomía: true,
   desde: 23,
   hasta: 8,
   intervalo: 45,
@@ -106,6 +106,12 @@ export class Mind {
           '{}',
       ),
     )
+    // Migrate pre-module profiles once. Preserve explicit choices made after this upgrade.
+    this.db.exec('CREATE TABLE IF NOT EXISTS module_version(version INTEGER PRIMARY KEY)')
+    if(this.db.prepare('INSERT OR IGNORE INTO module_version VALUES(11)').run().changes){
+      Object.assign(this.c,{ensayos:true,taller:true,ideasPrivadas:true,ausente:true,autonomía:true})
+      this.db.prepare('INSERT OR REPLACE INTO prefs VALUES(1,?)').run(JSON.stringify(this.c))
+    }
     if(this.c.muestras===legacySamples)this.c.muestras=defaults.muestras
     this.db.exec('CREATE TABLE IF NOT EXISTS revision_start(id INTEGER)')
     this.epoch = 0

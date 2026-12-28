@@ -36,6 +36,21 @@ export interface Module {
 export function useModulesList() {
   const { t } = useI18n()
 
+  if(import.meta.env.VITE_AYLIN_LOCAL==='true'){
+    const modulesList=computed<Module[]>(()=>[
+      ['modelo','Modelo','Ollama · modelos instalados, GPU y contexto','cpu'],
+      ['oido','Oído','Micrófono y conversación en español','mic'],
+      ['voz','Voz','Síntesis, velocidad y prueba de audio','volume-2'],
+      ['vision','Visión','Capturas y preguntas sobre la pantalla','eye'],
+      ['mente','Mente','Identidad, emociones, estilo y autocrítica','brain'],
+      ['memoria','Memoria','Diario, hábitos y recuerdos','book-open'],
+      ['taller','Iniciativa y taller','Proyectos privados y horario de silencio','sparkles'],
+      ['pc','Control del PC','Ventanas y acciones con permiso','monitor'],
+      ['discord','Discord','Opcional · requiere conexión externa','headphones'],
+    ].map(([id,name,description,icon])=>({id,name,description,icon:'i-lucide:'+icon,to:'/settings/aylin?panel='+id,configured:false,category:'essential'})))
+    return {modulesList,categorizedModules:computed<Record<string,Module[]>>(()=>({essential:modulesList.value})),categoryNames:computed(()=>({essential:'Aylin',messaging:'Mensajes',gaming:'Juegos'}))}
+  }
+
   // Initialize stores
   const consciousnessStore = useConsciousnessStore()
   const speechStore = useSpeechStore()

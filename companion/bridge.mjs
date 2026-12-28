@@ -262,6 +262,8 @@ async function run(q){
       speechEpoch++
       worker?.stdin.write(JSON.stringify({op:'interrupt'})+'\n')
       break
+    case 'warm':return {voiceStatus:await audio('warm',{qwen:q.settings?.qwen===true})}
+    case 'hear':return {transcript:await audio('hear',{audio:q.audio})}
     case 'say': {
       const epoch=speechEpoch
       const text=clean(q.text)

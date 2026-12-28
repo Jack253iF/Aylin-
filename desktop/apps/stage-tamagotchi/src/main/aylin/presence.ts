@@ -77,11 +77,12 @@ export function setupPresence(m: Mind, say: (text: string) => void, connected: (
         catch { return 'Operación interrumpida. Verifica la ventana antes de repetir.' }
         finally { clearInterval(guard) }
       }
-      const model = m.lastModel || c.modelo
       const tags = await api('tags')
-      if (!tags.models.some((x: { name: string }) => isLocalModel(x) && x.name === model)) throw Error('Elige un modelo descargado en Mente de Aylin.')
+      const model = c.modelo==='auto'?(m.lastModel||tags.models.find(isLocalModel)?.name):c.modelo
+      if (!tags.models.some((x: { name: string }) => isLocalModel(x) && x.name === model)) throw Error('Elige un modelo descargado en Módulos → Modelo.')
       const ask = async (content: string, image?: string) => {
-        const r = await api('chat', { model, stream: false, think: false, format: 'json', options: { num_predict: 180, temperature: image ? 0.1 : .65 }, messages: [{ role: 'user', content, ...(image ? { images: [image] } : {}) }] })
+        const payload={model,stream:false,format:'json',options:{num_predict:180,temperature:image?0.1:.65},messages:[{role:'user',content,...(image?{images:[image]}:{})}]}
+        const r = await api('chat',payload)
         return JSON.parse(r.message.content)
       }
       if (op === 'create') {
@@ -109,7 +110,8 @@ export function setupPresence(m: Mind, say: (text: string) => void, connected: (
         return privateIdea ? 'Idea guardada en el diario.' : text
       }
       if (!c.percepción) return 'Activa la percepción y guarda los cambios primero.'
-      if (!(await api('show', { model })).capabilities?.includes('vision')) return 'Selecciona un modelo visual, por ejemplo Qwen3-VL.'
+      const info=await api('show',{model})
+      if(Array.isArray(info.capabilities)&&!info.capabilities.includes('vision'))return 'Este modelo no admite imágenes. Elige otro en Módulos → Modelo.'
       if (!valid()) return 'Cancelado.'
       if (manual) await new Promise(resolve => setTimeout(resolve,4000))
       if (!valid()) return 'Cancelado.'

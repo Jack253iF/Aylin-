@@ -50,17 +50,25 @@ def cloned(text):
             raise
         finally:
             watchdog.cancel()
-            idle_timer = threading.Timer(90, release_gpu)
+            idle_timer = threading.Timer(180, release_gpu)
             idle_timer.daemon = True
             idle_timer.start()
 
 
 def process(q):
     global voice, recognizer, natural
-    if q['op'] == 'hear':
+    if q['op'] in ('hear','warm'):
         if recognizer is None:
             from faster_whisper import WhisperModel
             recognizer = WhisperModel(str(root/'asr'), device='cpu', compute_type='int8', cpu_threads=3, local_files_only=True)
+        if q['op'] == 'warm':
+            if q.get('qwen'):
+                try:
+                    cloned(None)
+                    return 'Whisper y Qwen-TTS preparados.'
+                except Exception as exc:
+                    return 'Whisper listo. Revisa Qwen-TTS: '+str(exc)[:140]
+            return 'Whisper listo.'
         pcm = np.frombuffer(base64.b64decode(q['audio']), dtype='<i2').astype(np.float32)/32768
         segments, _ = recognizer.transcribe(pcm, language='es', beam_size=1, condition_on_previous_text=False)
         return ' '.join(s.text.strip() for s in segments if s.no_speech_prob < .65)

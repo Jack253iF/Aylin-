@@ -9,9 +9,9 @@ export function splitSpeech(input,final=false){
   while(rest.length){
     const match=[...rest.matchAll(/[.!?…]+[»”"]?(?=\s)|[,;:](?=\s)/gu)].find(m=>{
       const prefix=rest.slice(0,m.index+m[0].length)
-      return !/\b(sr|sra|dr|dra|ud|ej|etc)\.$/i.test(prefix) && (/[.!?…]/.test(m[0]) ? prefix.trim().length>=4 : prefix.length>=68)
+      return !/\b(sr|sra|dr|dra|ud|ej|etc)\.$/i.test(prefix) && (/[.!?…]/.test(m[0]) ? prefix.trim().length>=4 : prefix.length>=42)
     })
-    const end=match?match.index+match[0].length:rest.length>175?rest.lastIndexOf(' ',170):-1
+    const end=match?match.index+match[0].length:rest.length>125?rest.lastIndexOf(' ',120):-1
     if(end<1)break
     pieces.push(rest.slice(0,end).trim())
     rest=rest.slice(end).trimStart()

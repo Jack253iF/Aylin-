@@ -3,8 +3,7 @@ import { splitSpeech } from '../../renderer/speech-parts.mjs'
 export function selectModel(models,requested){
   const found=models.find(x=>x.name===requested||x.name===requested+':latest')
   if(found)return found
-  const priority=['qwen3-vl:8b','qwen3:8b','qwen2.5vl:7b','qwen2.5vl:3b']
-  return priority.map(id=>models.find(x=>x.name===id)).find(Boolean)??models[0]
+  return models.find(x=>/vision|[-.]vl(?:[-.:]|$)/i.test(x.name))??models[0]
 }
 const size=x=>Buffer.byteLength(JSON.stringify(x))
 export function makeRequest(body,model,persona,level=0){

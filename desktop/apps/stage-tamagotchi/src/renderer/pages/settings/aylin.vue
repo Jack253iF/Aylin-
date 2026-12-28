@@ -2,15 +2,47 @@
 import { useConsciousnessStore } from '@proj-airi/stage-ui/stores/modules/consciousness'
 import { useProviderConfigStore } from '@proj-airi/stage-ui/stores/providers/config'
 import { useProviderStore } from '@proj-airi/stage-ui/stores/providers/provider'
-import { useRouter } from 'vue-router'
+import LocalTalk from '../../components/LocalTalk.vue'
+import { useRouter, useRoute } from 'vue-router'
 import { presence, social } from '../../../shared/aylin'
 import type { AylinState, SocialState } from '../../../shared/aylin'
 import { useElectronEventaInvoke } from '@proj-airi/electron-vueuse'
 import { Button } from '@proj-airi/ui'
-import { onMounted, ref } from 'vue'
+import { computed, onMounted, ref, watch } from 'vue'
 import { aylinForget, aylinRemember, aylinSettings, aylinState } from '../../../shared/aylin'
 
 const router = useRouter()
+const route=useRoute()
+const panel=computed(()=>String(route.query.panel||'mente'))
+const preparing=ref(false)
+async function prepare(){
+  preparing.value=true
+  try{
+    const res=await fetch('http://127.0.0.1:8765/v1/prepare',{method:'POST'})
+    const body=await res.json()
+    if(!res.ok)throw Error(body.error)
+    alert.value=body.model+' · '+(body.voice||'Modelo preparado')
+    await diagnose()
+  }catch(e){alert.value=String(e)}
+  finally{preparing.value=false}
+}
+const runtime=ref('')
+const vision=ref('')
+async function diagnose(){
+  const selected=model.value
+  if(!selected)return
+  runtime.value='Consultando Ollama…'
+  try{
+    const res=await fetch('http://127.0.0.1:8765/v1/runtime?model='+encodeURIComponent(selected),{cache:'no-store'})
+    const data=await res.json()
+    if(selected!==model.value)return
+    if(!res.ok)throw Error(data.error)
+    vision.value=Array.isArray(data.capabilities)?data.capabilities.includes('vision')?'Admite imágenes':'Solo texto para este módulo':'Capacidad visual sin confirmar'
+    const gb=(n:number)=>(n/1073741824).toFixed(2)
+    runtime.value=!data.known?'No se pudo consultar la memoria':!data.active?'Sin cargar. Envía un mensaje y actualiza.':typeof data.vram!=='number'?'VRAM sin datos':
+      (data.vram===0?'CPU':data.vram<data.bytes?'GPU + CPU':'GPU')+' · '+gb(data.vram)+' GiB en VRAM de '+gb(data.bytes)+' GiB'+(data.context?' · Contexto '+data.context:'')
+  }catch(e){runtime.value=String(e)}
+}
 const observe = useElectronEventaInvoke(presence)
 const workshopBusy = ref(false)
 const eraseWorkshop = ref(false)
@@ -49,8 +81,8 @@ const switches = [
   ['hábitos', 'Aprender hábitos de conversación'],
   ['diario', 'Diario autobiográfico simulado'],
 
-  ['autonomía', 'Preguntas e intereses propios durante la conversación'],
-  ['filosófica', 'Curiosidad y dilemas filosóficos'],
+
+
   ['análisisDetallado', 'Análisis profundo (más uso de GPU/RAM)'],
 ] as const
 const sliders = [
@@ -71,8 +103,9 @@ async function save() {
   saving.value = true
   try {
     result.value = ''
-    if (state.value.config.iniciativaLibre || state.value.config.ideasPrivadas || state.value.config.taller) state.value.config.autonomía = true
-    state.value = await write(JSON.parse(JSON.stringify(state.value.config)))
+
+    const {modelo:_,...settings}=state.value.config
+    state.value = await write(JSON.parse(JSON.stringify(settings)))
     status.value = 'Configuración guardada en tu PC.'
     return true
   }
@@ -106,10 +139,11 @@ async function scan() {
     const data = await response.json()
     models.value = data.data.map((x: {id: string, size: number}) => ({ name: x.id, size: x.size }))
     const saved=state.value?.config.modelo
-    model.value = models.value.find(x=>x.name===brain.activeModel)?.name || models.value.find(x=>x.name===saved)?.name || data.preferred || ''
+    model.value = models.value.find(x=>x.name===saved)?.name || models.value.find(x=>x.name===brain.activeModel)?.name || data.preferred || ''
     if (!models.value.some(m => m.name === model.value)) model.value = models.value[0]?.name || ''
     alert.value = models.value.length ? '' : 'Ollama no tiene modelos de chat locales disponibles.'
-    if(model.value && (!brain.activeModel || brain.activeModel==='qwen3.5:9b' && !models.value.some(x=>x.name===brain.activeModel)))await choose()
+    if(model.value && (brain.activeProvider!=='ollama'||brain.activeModel!==model.value))await choose()
+    await diagnose()
   }
   catch { alert.value = 'No pude leer Ollama. Abre Ollama y pulsa Detectar de nuevo.' }
 }
@@ -124,6 +158,7 @@ async function choose() {
     await configs.setProviderModel('ollama', model.value)
     await write({ modelo: model.value })
     if (state.value) state.value.config.modelo = model.value
+    await diagnose()
     alert.value = 'Modelo seleccionado para el chat y Discord. Si Discord está activo, vuelve a conectar el canal.'
   }
   catch (e) { alert.value = String(e) }
@@ -145,18 +180,23 @@ function preset(playful: boolean) {
   Object.assign(c.carácter, playful ? { timidez: 12, orgullo: 68, rebeldía: 82, picardía: 90, imaginación: 85, sarcasmo: 68 } : { timidez: 65, orgullo: 32, rebeldía: 20, picardía: 32, imaginación: 64, sarcasmo: 15 })
   Object.assign(c.rasgos, playful ? { humor: 85, iniciativa: 74, escepticismo: 65 } : { humor: 38, iniciativa: 36, escepticismo: 55 })
 }
-onMounted(async () => { await refresh(); await action('state'); await scan() })
+async function loadPanel(){
+  if(['modelo','vision','oido'].includes(panel.value))await scan()
+  if(['discord','voz'].includes(panel.value))await action('state')
+}
+watch(panel,loadPanel)
+onMounted(async () => { await refresh(); await loadPanel() })
 </script>
 
 <template>
   <div class="flex flex-col gap-5 pb-12">
-    <p class="text-sm text-neutral-500">
-      Aylin utiliza el modelo que elijas en los ajustes normales de Ollama. Los recuerdos y estados se guardan únicamente en tu computadora. El modo ligero no ejecuta una segunda inferencia.
-    </p>
+    <button class="self-start rounded-xl bg-neutral-500/10 px-3 py-2" @click="router.push('/settings/modules')">← Módulos</button>
+    <p v-if="alert" role="status">{{ alert }}</p>
     <div v-if="state" class="flex flex-col gap-5">
+      <template v-if="panel==='modelo'">
       <section class="flex flex-col gap-3 rounded-xl bg-neutral-500/5 p-4">
         <h3 class="font-semibold">Modelo instalado en esta PC</h3>
-        <select v-model="model" class="rounded-lg bg-neutral-500/10 p-3">
+        <select v-model="model" @change="diagnose" class="rounded-lg bg-neutral-500/10 p-3">
           <option v-for="item in models" :key="item.name" :value="item.name">{{ item.name }} · {{ (item.size / 1e9).toFixed(1) }} GB en disco</option>
         </select>
         <div class="flex flex-wrap gap-2">
@@ -164,13 +204,178 @@ onMounted(async () => { await refresh(); await action('state'); await scan() })
           <Button label="Usar este modelo" :disabled="!model" @click="choose" />
         </div>
         <p class="text-sm">Activo en el chat · {{ brain.activeModel || 'Sin elegir' }}</p>
+        <p>{{ model }} · {{ vision }}</p>
+        <p>{{ runtime }}</p>
+        <Button :disabled="preparing || model!==brain.activeModel" :label="preparing?'Cargando…':'Preparar modelo y voz'" @click="prepare" />
+        <Button label="Actualizar GPU y contexto" @click="diagnose" />
+        <small>Memoria asignada según Ollama. Si indica CPU, comprueba el controlador NVIDIA y la VRAM libre. Prueba Piper para liberar la GPU de voz.</small>
       </section>
-      <section class="flex flex-col gap-3 rounded-xl bg-neutral-500/5 p-4">
-        <h3 class="font-semibold">Autocrítica · Aylin 1.0</h3>
-        <label><input v-model="state.config.ensayos" type="checkbox"> Probar ajustes de conversación reversibles</label>
-        <p>{{ state.revision.label }} · {{ state.revision.phase }} · {{ state.revision.attempts }} respuestas · {{ state.revision.votes }} aprobaciones</p>
-        <p v-if="state.revision.guide">{{ state.revision.guide }}</p>
-        <p class="text-sm">Requiere memoria, diario y chat informal. Di «así sí» o «así no» después de una respuesta. Desmarca y guarda para reiniciar los ensayos.</p>
+      </template>
+      <template v-else-if="panel==='oido'">
+        <h3>Oído · {{ model }}</h3>
+        <Button :disabled="preparing" :label="preparing?'Cargando…':'Preparar modelo y voz'" @click="prepare" />
+        <LocalTalk />
+        <p>También puedes pulsar Hablar en el chat. La sesión de voz usa su propio hilo breve y el diario compartido.</p>
+      </template>
+      <template v-else-if="panel==='voz'">
+      <details open class="rounded-xl bg-neutral-500/5 p-4">
+        <summary class="cursor-pointer font-semibold">Voz local · Qwen, Piper, Kokoro y Windows</summary>
+        <p role="status" class="my-2">{{ discord?.voiceStatus || alert }}</p>
+        <Button label="Ver estado de la lectura" @click="action('state')" />
+        <Button label="Detener lectura" @click="action('interrupt')" />
+        <label class="my-2 flex flex-col">Sensibilidad del detector anterior · {{ state.config.corteVoz || 'apagado' }}
+          <input v-model.number="state.config.corteVoz" type="range" min="0" max="100">
+        </label>
+        <p>En el modo por turnos puedes pulsar Detener para cortar la respuesta.</p>
+        <div class="mt-3 flex flex-col gap-3">
+          <label><input v-model="state.config.leerVoz" type="checkbox"> Leer respuestas en voz alta</label>
+          <p class="text-sm">Desactiva la voz anterior para evitar que hablen dos voces. Guarda antes de probar.</p>
+          <label><input v-model="state.config.vozWindows" type="checkbox"> Usar directamente la voz instalada de Windows</label>
+          <p class="text-sm">Si falla Kokoro, se intenta Piper y después Windows. La voz de Windows usa el idioma español si está instalado y solo se aplica al escritorio.</p>
+          <label v-if="!state.config.vozWindows"><input v-model="state.config.vozQwen" type="checkbox"> Qwen3-TTS · voz propia en escritorio (requiere -ConVozQwen y companion/mi-voz.wav)</label>
+          <label v-if="!state.config.vozWindows"><input v-model="state.config.vozNatural"  type="checkbox"> Kokoro · Dora en español (CPU)</label>
+          <select v-if="!state.config.vozNatural && !state.config.vozWindows" v-model.number="state.config.locutor"  class="rounded-lg bg-neutral-500/10 p-2">
+            <option :value="0">Sharvard · Voz 1</option><option :value="1">Sharvard · Voz 2</option>
+          </select>
+          <label>Velocidad · {{ state.config.velocidad }} %
+            <input v-model.number="state.config.velocidad" class="w-full" type="range" min="75" max="135">
+          </label>
+          <Button label="Guardar voz y escuchar" :disabled="waiting" @click="save().then(ok => ok && action('test'))" />
+        </div>
+      </details>
+      </template>
+      <template v-else-if="panel==='vision'">
+        <h3>Visión · {{ model }} · {{ vision }}</h3>
+        <p>El modelo activo interpreta la imagen. Este módulo controla las capturas, las preguntas y los permisos.</p>
+        <label><input v-model="state.config.percepción" type="checkbox"> Permitir análisis del monitor principal con Ollama local</label>
+        <label><input v-model="state.config.visionInicio" :disabled="!state.config.percepción" type="checkbox"> Observar al iniciar y comprobar cambios cada 90 segundos mientras uso el PC</label>
+        <p class="text-sm">La imagen completa puede incluir datos privados. La descripción caduca en tres minutos. Pausa con Ctrl + Mayús + F9 o el botón de pausa.</p>
+        <div class="flex flex-wrap gap-2">
+          <Button label="Guardar preferencias" @click="save" />
+          <Button label="Pausar o reanudar" @click="sense('pause')" />
+          <Button label="Ver estado" @click="sense('status')" />
+          <input v-model="visualQuestion" maxlength="350" placeholder="Pregunta sobre la pantalla (opcional)" class="rounded-lg bg-neutral-500/10 p-2">
+          <Button label="Mirar en 4 segundos" @click="sense('look')" />
+        </div>
+        <p class="whitespace-pre-line" role="status">{{ result || status }}</p>
+      </template>
+      <template v-else-if="panel==='pc'">
+        <h3>Control del PC · Windows</h3>
+        <p>Para señalar elementos activa el análisis del monitor en Visión.</p>
+        <Button label="Windows · Enumerar controles visibles en 4 s" @click="sense('inspect')" />
+        <input v-model="goal" placeholder="Elemento que quieres señalar, por ejemplo la lupa" class="rounded-lg bg-neutral-500/10 p-2">
+        <Button label="Windows · Activar por nombre exacto en 4 s" :disabled="!goal.trim()" @click="sense('control')" />
+        <p>Escribe un control o hasta cuatro separados por →. Cambia a la ventana destino. Cada paso pide permiso y la secuencia se detiene si no se puede verificar. Comprueba la aplicación y la acción antes de aceptar.</p>
+        <Button label="Señalar en 4 segundos y consultar antes del clic" :disabled="!goal.trim()" @click="sense('point')" />
+        <Button label="Abrir controles avanzados del PC" @click="router.push('/settings/modules/mcp')" />
+        <p class="whitespace-pre-line" role="status">{{ result || status }}</p>
+      </template>
+      <template v-else-if="panel==='discord'">
+      <details open class="rounded-xl bg-neutral-500/5 p-4">
+        <summary class="cursor-pointer font-semibold">Discord · {{ discord?.status || 'Sin conexión' }}</summary>
+        <label class="block"><input v-model="state.config.bromasDiscord" type="checkbox"> Réplica juguetona ocasional al pedir silencio</label>
+        <label class="block"><input v-model="state.config.iniciativaDiscord" type="checkbox"> Permitir charla libre con participantes que la soliciten</label>
+        <p>Guarda antes de conectar. Cada participante puede usar @Aylin libre para conversar sin decir su nombre. @Aylin silencio absoluto corta la voz sin réplica. @Aylin parar retira la escucha.</p>
+        <Button label="Guardar opciones" @click="save" />
+        <div class="mt-3 flex flex-col gap-3">
+          <p>Usa un bot propio. El audio de la llamada pasa por Discord. Tus recuerdos privados quedan fuera de la conversación.</p>
+          <Button label="1 · Abrir portal de Discord" @click="action('setup')" />
+          <p class="text-sm">Crea una aplicación llamada Aylin. En Bot, genera un token. Pégalo aquí solo para esta sesión. Nunca uses tu contraseña.</p>
+          <input v-model="botToken" type="password" autocomplete="off" placeholder="Token del bot" class="rounded-lg bg-neutral-500/10 p-2">
+          <Button label="2 · Conectar bot" :disabled="waiting || !botToken" @click="action('login')" />
+          <template v-if="discord?.bot">
+            <Button label="3 · Invitar al servidor" @click="action('invite')" />
+            <Button label="Actualizar canales y estado" @click="action('state')" />
+            <label>¿A qué canal me sumo?</label>
+            <select v-model="channel" class="rounded-lg bg-neutral-500/10 p-2">
+              <option v-for="ch in discord.channels" :key="ch.id" :value="ch.id">{{ ch.name }}</option>
+            </select>
+            <select v-model="mode" class="rounded-lg bg-neutral-500/10 p-2">
+              <option value="ask">Pregúntame cuando esté con amigos</option>
+              <option value="auto">Puedes entrar sola si estoy con amigos en este canal</option>
+              <option value="manual">Solo cuando pulse Entrar</option>
+            </select>
+            <Button v-if="mode !== 'manual'" :disabled="waiting || !channel" label="Activar para esta sesión" @click="action('watch')" />
+            <Button :disabled="waiting || !channel" label="Entrar ahora" @click="action('join')" />
+            <p class="text-sm">En el chat de voz, cada participante puede mencionar al bot con «@Aylin escuchar», decir «Aylin» al preguntar y usar «@Aylin parar» para retirarse. «@Aylin silencio» corta el audio actual. También puedes decir «Aylin, silencio» si activaste la escucha.</p>
+            <Button label="Salir y cancelar entradas" @click="action('leave')" />
+            <Button label="Desconectar bot" @click="action('off')" />
+          </template>
+        </div>
+      </details>
+      </template>
+      <template v-else-if="panel==='memoria'">
+      <section class="flex flex-col gap-3">
+        <h3 class="font-semibold">Memoria y rendimiento</h3>
+        <label v-for="[key, label] in switches" :key="key" class="flex items-center justify-between gap-4 rounded-lg bg-neutral-500/5 p-3">
+          <span>{{ label }}</span><input v-model="state.config[key]" type="checkbox">
+        </label>
+        <label class="flex items-center justify-between gap-4">Máximo de recuerdos
+          <input v-model.number="state.config.retención" class="w-24 rounded-lg bg-neutral-500/10 p-2" type="number" min="20" max="3000">
+        </label>
+      </section>
+      <details class="rounded-xl bg-neutral-500/5 p-4">
+        <summary class="cursor-pointer font-semibold">Qué he aprendido · {{ state.insights.stance }}</summary>
+        <p>Patrones de charla en 28 días. Se necesitan tres días distintos y una aparición en los últimos diez.</p>
+        <p v-for="r in state.insights.routines" :key="r.topic+r.period">{{ r.active ? '●' : '○' }} {{ r.topic }} · {{ r.period }} · {{ r.days }} días ({{ r.recent }} esta última semana)</p>
+        <p v-for="v in state.insights.preferences" :key="v">Dijiste «{{ v }}»</p>
+        <p v-for="(v,i) in state.insights.changes" :key="i">{{ v.trait }} {{ v.shift > 0 ? '+' : '' }}{{ v.shift }} por señales de {{ v.days }} días</p>
+        <p v-for="a in state.insights.arcs" :key="a.topic">{{ a.topic }} · {{ new Date(a.first).toLocaleDateString('es') }} → {{ new Date(a.last).toLocaleDateString('es') }} · {{ a.days }} días</p>
+      </details>
+      <details>
+        <summary class="cursor-pointer font-semibold">Historia compartida · {{ state.episodes.length }} episodios recientes</summary>
+        <Button label="Actualizar diario" @click="refresh" />
+        <div v-for="r in state.reflections" :key="r.source" class="my-3 text-sm">
+          <strong>{{ r.shared === 0 ? 'Nota privada' : 'Idea' }} · {{ r.stage }} {{ r.topic }} · {{ new Date(r.created).toLocaleString('es') }}</strong>
+          <p>{{ r.thought }}</p>
+        </div>
+        <article v-for="e in state.episodes" :key="e.start" class="my-3 rounded-lg bg-neutral-500/10 p-3">
+          <strong>{{ new Date(e.start).toLocaleString('es') }} · {{ e.count }} recuerdos</strong>
+          <p>{{ e.summary }}</p>
+          <small>{{ e.tone }} · {{ e.topics.join(' · ') }}</small>
+        </article>
+      </details>
+      <section class="flex flex-col gap-3">
+        <h3 class="font-semibold">Recuerdos y curiosidad</h3>
+        <p class="text-sm text-neutral-500">Intereses: {{ state.interests.join(', ') || 'Aún no hay datos' }}</p>
+        <p class="text-sm text-neutral-500">Horas frecuentes: {{ state.habits.map(x => x.h + ':00 (' + x.days + ' días)').join(', ') || 'Aún no hay patrones' }}</p>
+        <Button label="Actualizar recuerdos" @click="refresh" />
+        <label class="flex flex-col gap-2">Añadir un recuerdo
+          <select v-model="kind" class="rounded-lg bg-neutral-500/10 p-2">
+            <option value="recuerdo">Recuerdo</option>
+            <option v-if="state.config.percepción" value="entorno">Observación manual del entorno</option>
+          </select>
+          <textarea v-model="note" class="rounded-lg bg-neutral-500/10 p-2" maxlength="2000" />
+        </label>
+        <Button label="Añadir" :disabled="!note.trim()" @click="addNote" />
+        <div v-for="event in state.events.slice(0, 30)" :key="event.id" class="flex flex-col gap-1 rounded-lg bg-neutral-500/10 p-3">
+          <small>{{ new Date(event.t).toLocaleString('es') }}</small>
+          <p class="whitespace-pre-wrap break-words">{{ event.note || event.text }}</p>
+          <p v-if="event.reply" class="text-sm">Aylin · {{ event.reply }}</p>
+          <p v-if="event.question"  class="text-sm text-neutral-500">{{ event.question }}</p>
+          <Button label="Eliminar recuerdo" @click="remove(event.id)" />
+        </div>
+        <Button v-if="!clearConfirm" label="Borrar memoria cognitiva" @click="clearConfirm = true" />
+        <div v-else class="flex flex-col gap-2">
+          <p>¿Eliminar todos los recuerdos cognitivos? El historial de chats se gestiona aparte.</p>
+          <Button label="Sí, borrar todos" @click="remove('all')" />
+          <Button label="Cancelar" @click="clearConfirm = false" />
+        </div>
+      </section>
+      </template>
+      <template v-else-if="panel==='taller'">
+        <h3>Iniciativa y creatividad</h3>
+        <label><input v-model="state.config.autonomía" type="checkbox"> Autonomía e intereses propios</label>
+        <label><input v-model="state.config.ideasPrivadas" type="checkbox"> Guardar ideas creativas en las pausas aunque no intervenga</label>
+        <small>Sin avisos para ideas privadas. Requiere memoria y diario. Usa el mismo Ollama y respeta el horario de silencio.</small>
+        <label><input v-model="state.config.iniciativaLibre" type="checkbox"> Retomar temas por mi cuenta durante pausas</label>
+        <p class="text-sm">Necesita memoria y diario. Las notificaciones pueden mostrar recuerdos personales. Si activas la voz, también los leeré.</p>
+        <label>Intervalo mínimo · {{ state.config.intervalo }} minutos
+          <input v-model.number="state.config.intervalo" type="range" min="5" max="180" step="5" class="w-full">
+        </label>
+        <div>Silencio desde <input v-model.number="state.config.desde" class="w-14 bg-transparent" min="0" max="23" type="number"> hasta <input v-model.number="state.config.hasta" class="w-14 bg-transparent" min="0" max="23" type="number"> h</div>
+          <Button label="Retomar un recuerdo" @click="sense('reflect')" />
+        <p class="whitespace-pre-line" role="status">{{ result || status }}</p>
         <h3 class="font-semibold">Taller creativo</h3>
         <label><input v-model="state.config.ausente" type="checkbox"> Avanzar en privado tras cinco minutos de ausencia</label>
         <p class="text-sm">Requiere taller e ideas privadas. Sin voz ni avisos durante la ausencia. Se detiene al bloquear el equipo.</p>
@@ -192,6 +397,44 @@ onMounted(async () => { await refresh(); await action('state'); await scan() })
           <Button label="Eliminar todas las piezas" :disabled="workshopBusy" @click="workshop(true)" />
           <Button label="Cancelar" @click="eraseWorkshop=false" />
         </div>
+      </template>
+      <template v-else>
+        <h3>Mente · Identidad y comportamiento</h3>
+        <label><input v-model="state.config.filosófica" type="checkbox"> Curiosidad y dilemas filosóficos</label>
+      <div class="flex flex-wrap gap-2">
+        <Button label="Traviesa y directa" @click="preset(true)" />
+        <Button label="Tranquila y reflexiva" @click="preset(false)" />
+        <Button label="Guardar cambios" @click="save" />
+      </div>
+      <p v-if="status" class="text-sm">{{ status }}</p>
+      <label class="flex flex-col gap-2">Nombre
+        <input v-model="state.config.nombre" class="rounded-lg bg-neutral-500/10 p-2" maxlength="80">
+      </label>
+      <label>Edad del personaje femenino
+        <input v-model.number="state.config.edad" class="w-20 rounded-lg bg-neutral-500/10 p-2" type="number" min="18" max="99">
+      </label>
+      <section class="flex flex-col gap-2">Ejemplos de cómo quieres que hable
+        <label><input v-model="state.config.chatInformal" type="checkbox"> Chat informal · ritmo de conversación, muestras y expresiones peruanas suaves</label>
+        <label><input v-model="state.config.estiloVivo" type="checkbox"> Aprender expresiones y bromas del diario privado</label>
+        <details v-if="state.config.estiloVivo && state.config.memoria && state.config.diario && state.config.chatInformal">
+          <summary>Expresiones de Aylin · {{ state.firma.length }}</summary>
+          <p>Señales de hasta 180 días, limitadas a los últimos {{ state.config.retención }} registros. Di «no repitas» seguido de la frase para retirarla.</p>
+          <p v-if="state.ritmo">Ritmo aprendido · {{ state.ritmo }}</p>
+          <p v-for="item in state.firma.slice(0,24)" :key="item.source">
+            «{{ item.phrase }}» · {{ item.stage }} · {{ item.days }} días · {{ item.likes }} reacciones favorables · recuerdo #{{ item.source }}
+          </p>
+        </details>
+        <textarea aria-label="Ejemplos de conversación" v-model="state.config.muestras" class="min-h-28 rounded-lg bg-neutral-500/10 p-2" maxlength="400" />
+        <small>Usa diálogos breves. Se guardan localmente como ejemplos para el chat personal.</small>
+      </section>
+      <label class="flex flex-col gap-2">Estilo y voz interior
+        <textarea v-model="state.config.vozInterior" class="min-h-24 rounded-lg bg-neutral-500/10 p-2" maxlength="800" />
+      </label>
+        <h3 class="font-semibold">Autocrítica · Aylin 1.0</h3>
+        <label><input v-model="state.config.ensayos" type="checkbox"> Probar ajustes de conversación reversibles</label>
+        <p>{{ state.revision.label }} · {{ state.revision.phase }} · {{ state.revision.attempts }} respuestas · {{ state.revision.votes }} aprobaciones</p>
+        <p v-if="state.revision.guide">{{ state.revision.guide }}</p>
+        <p class="text-sm">Requiere memoria, diario y chat informal. Di «así sí» o «así no» después de una respuesta. Desmarca y guarda para reiniciar los ensayos.</p>
         <details>
           <summary class="cursor-pointer font-semibold">Cómo he cambiado al conversar</summary>
           <p v-if="!state.learning.learned.length">Prueba a decir «Sé más breve» o «No me des la razón». Actualiza el panel cuando termine de responder.</p>
@@ -199,7 +442,6 @@ onMounted(async () => { await refresh(); await action('state'); await scan() })
           <p v-for="link in state.learning.links" :key="link.topic">{{ link.topic }} · {{ link.days }} días · «{{ link.anchor }}»</p>
           <p>Correcciones recientes detectadas · {{ state.learning.errors.length }}</p>
         </details>
-      </section>
       <section class="flex flex-col gap-3 rounded-xl bg-neutral-500/5 p-4">
         <h3 class="font-semibold">Vida interior · {{ state.life.stance }}</h3>
         <p class="text-sm">Simulación local · Iniciativa {{ state.life.initiative }} · Atrevimiento {{ state.life.bold }} · Última señal {{ state.life.lastSignal || 'sin señales claras' }}</p>
@@ -233,152 +475,6 @@ onMounted(async () => { await refresh(); await action('state'); await scan() })
           </article>
         </details>
       </section>
-      <p v-if="alert" role="status" class="text-sm">{{ alert }}</p>
-      <section class="flex flex-col gap-3 rounded-xl bg-neutral-500/5 p-4">
-        <h3 class="font-semibold">Iniciativa y percepción</h3>
-        <label><input v-model="state.config.ideasPrivadas" type="checkbox"> Guardar ideas creativas en las pausas aunque no intervenga</label>
-        <small>Sin avisos para ideas privadas. Requiere memoria y diario. Usa el mismo Ollama y respeta el horario de silencio.</small>
-        <label><input v-model="state.config.iniciativaLibre" type="checkbox"> Retomar temas por mi cuenta durante pausas</label>
-        <p class="text-sm">Necesita memoria y diario. Las notificaciones pueden mostrar recuerdos personales. Si activas la voz, también los leeré.</p>
-        <label>Intervalo mínimo · {{ state.config.intervalo }} minutos
-          <input v-model.number="state.config.intervalo" type="range" min="5" max="180" step="5" class="w-full">
-        </label>
-        <div>Silencio desde <input v-model.number="state.config.desde" class="w-14 bg-transparent" min="0" max="23" type="number"> hasta <input v-model.number="state.config.hasta" class="w-14 bg-transparent" min="0" max="23" type="number"> h</div>
-        <label><input v-model="state.config.percepción" type="checkbox"> Permitir análisis del monitor principal con Ollama local</label>
-        <label><input v-model="state.config.visionInicio" :disabled="!state.config.percepción" type="checkbox"> Observar al iniciar y comprobar cambios cada 90 segundos mientras uso el PC</label>
-        <p class="text-sm">La imagen completa puede incluir datos privados. La descripción caduca en tres minutos. Pausa con Ctrl + Mayús + F9 o el botón de pausa.</p>
-        <div class="flex flex-wrap gap-2">
-          <Button label="Guardar preferencias" @click="save" />
-          <Button label="Pausar o reanudar" @click="sense('pause')" />
-          <Button label="Ver estado" @click="sense('status')" />
-          <input v-model="visualQuestion" maxlength="350" placeholder="Pregunta sobre la pantalla (opcional)" class="rounded-lg bg-neutral-500/10 p-2">
-          <Button label="Mirar en 4 segundos" @click="sense('look')" />
-          <Button label="Retomar un recuerdo" @click="sense('reflect')" />
-        </div>
-        <Button label="Windows · Enumerar controles visibles en 4 s" @click="sense('inspect')" />
-        <input v-model="goal" placeholder="Elemento que quieres señalar, por ejemplo la lupa" class="rounded-lg bg-neutral-500/10 p-2">
-        <Button label="Windows · Activar por nombre exacto en 4 s" :disabled="!goal.trim()" @click="sense('control')" />
-        <p>Escribe un control o hasta cuatro separados por →. Cambia a la ventana destino. Cada paso pide permiso y la secuencia se detiene si no se puede verificar. Comprueba la aplicación y la acción antes de aceptar.</p>
-        <Button label="Señalar en 4 segundos y consultar antes del clic" :disabled="!goal.trim()" @click="sense('point')" />
-        <Button label="Abrir controles avanzados del PC" @click="router.push('/settings/modules/mcp')" />
-        <p class="whitespace-pre-line" role="status">{{ result || status }}</p>
-      </section>
-      <details class="rounded-xl bg-neutral-500/5 p-4">
-        <summary class="cursor-pointer font-semibold">Qué he aprendido · {{ state.insights.stance }}</summary>
-        <p>Patrones de charla en 28 días. Se necesitan tres días distintos y una aparición en los últimos diez.</p>
-        <p v-for="r in state.insights.routines" :key="r.topic+r.period">{{ r.active ? '●' : '○' }} {{ r.topic }} · {{ r.period }} · {{ r.days }} días ({{ r.recent }} esta última semana)</p>
-        <p v-for="v in state.insights.preferences" :key="v">Dijiste «{{ v }}»</p>
-        <p v-for="(v,i) in state.insights.changes" :key="i">{{ v.trait }} {{ v.shift > 0 ? '+' : '' }}{{ v.shift }} por señales de {{ v.days }} días</p>
-        <p v-for="a in state.insights.arcs" :key="a.topic">{{ a.topic }} · {{ new Date(a.first).toLocaleDateString('es') }} → {{ new Date(a.last).toLocaleDateString('es') }} · {{ a.days }} días</p>
-      </details>
-      <details>
-        <summary class="cursor-pointer font-semibold">Historia compartida · {{ state.episodes.length }} episodios recientes</summary>
-        <Button label="Actualizar diario" @click="refresh" />
-        <div v-for="r in state.reflections" :key="r.source" class="my-3 text-sm">
-          <strong>{{ r.shared === 0 ? 'Nota privada' : 'Idea' }} · {{ r.stage }} {{ r.topic }} · {{ new Date(r.created).toLocaleString('es') }}</strong>
-          <p>{{ r.thought }}</p>
-        </div>
-        <article v-for="e in state.episodes" :key="e.start" class="my-3 rounded-lg bg-neutral-500/10 p-3">
-          <strong>{{ new Date(e.start).toLocaleString('es') }} · {{ e.count }} recuerdos</strong>
-          <p>{{ e.summary }}</p>
-          <small>{{ e.tone }} · {{ e.topics.join(' · ') }}</small>
-        </article>
-      </details>
-      <details class="rounded-xl bg-neutral-500/5 p-4">
-        <summary class="cursor-pointer font-semibold">Voz local · Kokoro y Piper</summary>
-        <p role="status" class="my-2">{{ discord?.voiceStatus || alert }}</p>
-        <Button label="Ver estado de la lectura" @click="action('state')" />
-        <Button label="Detener lectura" @click="action('interrupt')" />
-        <label class="my-2 flex flex-col">Interrumpir al oír mi micrófono · {{ state.config.corteVoz || 'apagado' }}
-          <input v-model.number="state.config.corteVoz" type="range" min="0" max="100">
-        </label>
-        <p>Usa auriculares y activa el micrófono del chat. Empieza con 45 y sube la sensibilidad si no corta la lectura. El ruido también puede interrumpir.</p>
-        <div class="mt-3 flex flex-col gap-3">
-          <label><input v-model="state.config.leerVoz" type="checkbox"> Leer respuestas en voz alta</label>
-          <p class="text-sm">Desactiva la voz anterior para evitar que hablen dos voces. Guarda antes de probar.</p>
-          <label><input v-model="state.config.vozWindows" type="checkbox"> Usar directamente la voz instalada de Windows</label>
-          <p class="text-sm">Si falla Kokoro, se intenta Piper y después Windows. La voz de Windows usa el idioma español si está instalado y solo se aplica al escritorio.</p>
-          <label v-if="!state.config.vozWindows"><input v-model="state.config.vozQwen" type="checkbox"> Qwen3-TTS · voz propia en escritorio (requiere -ConVozQwen y companion/mi-voz.wav)</label>
-          <label v-if="!state.config.vozWindows"><input v-model="state.config.vozNatural"  type="checkbox"> Kokoro · Dora en español (CPU)</label>
-          <select v-if="!state.config.vozNatural && !state.config.vozWindows" v-model.number="state.config.locutor"  class="rounded-lg bg-neutral-500/10 p-2">
-            <option :value="0">Sharvard · Voz 1</option><option :value="1">Sharvard · Voz 2</option>
-          </select>
-          <label>Velocidad · {{ state.config.velocidad }} %
-            <input v-model.number="state.config.velocidad" class="w-full" type="range" min="75" max="135">
-          </label>
-          <Button label="Guardar voz y escuchar" :disabled="waiting" @click="save().then(ok => ok && action('test'))" />
-        </div>
-      </details>
-      <details class="rounded-xl bg-neutral-500/5 p-4">
-        <summary class="cursor-pointer font-semibold">Discord · {{ discord?.status || 'Sin conexión' }}</summary>
-        <label class="block"><input v-model="state.config.bromasDiscord" type="checkbox"> Réplica juguetona ocasional al pedir silencio</label>
-        <label class="block"><input v-model="state.config.iniciativaDiscord" type="checkbox"> Permitir charla libre con participantes que la soliciten</label>
-        <p>Guarda antes de conectar. Cada participante puede usar @Aylin libre para conversar sin decir su nombre. @Aylin silencio absoluto corta la voz sin réplica. @Aylin parar retira la escucha.</p>
-        <Button label="Guardar opciones" @click="save" />
-        <div class="mt-3 flex flex-col gap-3">
-          <p>Usa un bot propio. El audio de la llamada pasa por Discord. Tus recuerdos privados quedan fuera de la conversación.</p>
-          <Button label="1 · Abrir portal de Discord" @click="action('setup')" />
-          <p class="text-sm">Crea una aplicación llamada Aylin. En Bot, genera un token. Pégalo aquí solo para esta sesión. Nunca uses tu contraseña.</p>
-          <input v-model="botToken" type="password" autocomplete="off" placeholder="Token del bot" class="rounded-lg bg-neutral-500/10 p-2">
-          <Button label="2 · Conectar bot" :disabled="waiting || !botToken" @click="action('login')" />
-          <template v-if="discord?.bot">
-            <Button label="3 · Invitar al servidor" @click="action('invite')" />
-            <Button label="Actualizar canales y estado" @click="action('state')" />
-            <label>¿A qué canal me sumo?</label>
-            <select v-model="channel" class="rounded-lg bg-neutral-500/10 p-2">
-              <option v-for="ch in discord.channels" :key="ch.id" :value="ch.id">{{ ch.name }}</option>
-            </select>
-            <select v-model="mode" class="rounded-lg bg-neutral-500/10 p-2">
-              <option value="ask">Pregúntame cuando esté con amigos</option>
-              <option value="auto">Puedes entrar sola si estoy con amigos en este canal</option>
-              <option value="manual">Solo cuando pulse Entrar</option>
-            </select>
-            <Button v-if="mode !== 'manual'" :disabled="waiting || !channel" label="Activar para esta sesión" @click="action('watch')" />
-            <Button :disabled="waiting || !channel" label="Entrar ahora" @click="action('join')" />
-            <p class="text-sm">En el chat de voz, cada participante puede mencionar al bot con «@Aylin escuchar», decir «Aylin» al preguntar y usar «@Aylin parar» para retirarse. «@Aylin silencio» corta el audio actual. También puedes decir «Aylin, silencio» si activaste la escucha.</p>
-            <Button label="Salir y cancelar entradas" @click="action('leave')" />
-            <Button label="Desconectar bot" @click="action('off')" />
-          </template>
-        </div>
-      </details>
-      <div class="flex flex-wrap gap-2">
-        <Button label="Traviesa y directa" @click="preset(true)" />
-        <Button label="Tranquila y reflexiva" @click="preset(false)" />
-        <Button label="Guardar cambios" @click="save" />
-      </div>
-      <p v-if="status" class="text-sm">{{ status }}</p>
-      <label class="flex flex-col gap-2">Nombre
-        <input v-model="state.config.nombre" class="rounded-lg bg-neutral-500/10 p-2" maxlength="80">
-      </label>
-      <label>Edad del personaje femenino
-        <input v-model.number="state.config.edad" class="w-20 rounded-lg bg-neutral-500/10 p-2" type="number" min="18" max="99">
-      </label>
-      <section class="flex flex-col gap-2">Ejemplos de cómo quieres que hable
-        <label><input v-model="state.config.chatInformal" type="checkbox"> Chat informal · ritmo de conversación, muestras y expresiones peruanas suaves</label>
-        <label><input v-model="state.config.estiloVivo" type="checkbox"> Aprender expresiones y bromas del diario privado</label>
-        <details v-if="state.config.estiloVivo && state.config.memoria && state.config.diario && state.config.chatInformal">
-          <summary>Expresiones de Aylin · {{ state.firma.length }}</summary>
-          <p>Señales de hasta 180 días, limitadas a los últimos {{ state.config.retención }} registros. Di «no repitas» seguido de la frase para retirarla.</p>
-          <p v-if="state.ritmo">Ritmo aprendido · {{ state.ritmo }}</p>
-          <p v-for="item in state.firma.slice(0,24)" :key="item.source">
-            «{{ item.phrase }}» · {{ item.stage }} · {{ item.days }} días · {{ item.likes }} reacciones favorables · recuerdo #{{ item.source }}
-          </p>
-        </details>
-        <textarea aria-label="Ejemplos de conversación" v-model="state.config.muestras" class="min-h-28 rounded-lg bg-neutral-500/10 p-2" maxlength="400" />
-        <small>Usa diálogos breves. Se guardan localmente como ejemplos para el chat personal.</small>
-      </section>
-      <label class="flex flex-col gap-2">Estilo y voz interior
-        <textarea v-model="state.config.vozInterior" class="min-h-24 rounded-lg bg-neutral-500/10 p-2" maxlength="800" />
-      </label>
-      <section class="flex flex-col gap-3">
-        <h3 class="font-semibold">Memoria y rendimiento</h3>
-        <label v-for="[key, label] in switches" :key="key" class="flex items-center justify-between gap-4 rounded-lg bg-neutral-500/5 p-3">
-          <span>{{ label }}</span><input v-model="state.config[key]" type="checkbox">
-        </label>
-        <label class="flex items-center justify-between gap-4">Máximo de recuerdos
-          <input v-model.number="state.config.retención" class="w-24 rounded-lg bg-neutral-500/10 p-2" type="number" min="20" max="3000">
-        </label>
-      </section>
       <section class="flex flex-col gap-3">
         <h3 class="font-semibold">Personalidad</h3>
         <label v-for="[key, label] in sliders" :key="key" class="flex flex-col gap-1">
@@ -397,34 +493,8 @@ onMounted(async () => { await refresh(); await action('state'); await scan() })
           <input v-model.number="state.config.ánimo[mood]" type="range" min="0" max="100">
         </label>
       </section>
-      <Button label="Guardar cambios" :disabled="saving" @click="save" />
-      <section class="flex flex-col gap-3">
-        <h3 class="font-semibold">Recuerdos y curiosidad</h3>
-        <p class="text-sm text-neutral-500">Intereses: {{ state.interests.join(', ') || 'Aún no hay datos' }}</p>
-        <p class="text-sm text-neutral-500">Horas frecuentes: {{ state.habits.map(x => x.h + ':00 (' + x.days + ' días)').join(', ') || 'Aún no hay patrones' }}</p>
-        <Button label="Actualizar recuerdos" @click="refresh" />
-        <label class="flex flex-col gap-2">Añadir un recuerdo
-          <select v-model="kind" class="rounded-lg bg-neutral-500/10 p-2">
-            <option value="recuerdo">Recuerdo</option>
-            <option v-if="state.config.percepción" value="entorno">Observación manual del entorno</option>
-          </select>
-          <textarea v-model="note" class="rounded-lg bg-neutral-500/10 p-2" maxlength="2000" />
-        </label>
-        <Button label="Añadir" :disabled="!note.trim()" @click="addNote" />
-        <div v-for="event in state.events.slice(0, 30)" :key="event.id" class="flex flex-col gap-1 rounded-lg bg-neutral-500/10 p-3">
-          <small>{{ new Date(event.t).toLocaleString('es') }}</small>
-          <p class="whitespace-pre-wrap break-words">{{ event.note || event.text }}</p>
-          <p v-if="event.reply" class="text-sm">Aylin · {{ event.reply }}</p>
-          <p v-if="event.question"  class="text-sm text-neutral-500">{{ event.question }}</p>
-          <Button label="Eliminar recuerdo" @click="remove(event.id)" />
-        </div>
-        <Button v-if="!clearConfirm" label="Borrar memoria cognitiva" @click="clearConfirm = true" />
-        <div v-else class="flex flex-col gap-2">
-          <p>¿Eliminar todos los recuerdos cognitivos? El historial de chats se gestiona aparte.</p>
-          <Button label="Sí, borrar todos" @click="remove('all')" />
-          <Button label="Cancelar" @click="clearConfirm = false" />
-        </div>
-      </section>
+      </template>
+      <Button v-if="!['modelo','oido','pc'].includes(panel)" label="Guardar cambios" :disabled="saving" @click="save" />
     </div>
     <p v-if="status" role="status" class="text-sm">{{ status }}</p>
   </div>
@@ -433,9 +503,9 @@ onMounted(async () => { await refresh(); await action('state'); await scan() })
 <route lang="yaml">
 meta:
   layout: settings
-  title: Mente de Aylin
-  description: Personalidad, emociones, recuerdos y rendimiento
-  settingsEntry: true
+  title: Aylin
+  description: Identidad y personalidad
+  settingsEntry: false
   order: 1
   icon: i-lucide:brain
 </route>

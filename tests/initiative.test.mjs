@@ -37,7 +37,7 @@ test('actual idle loop makes a private note, respects pause and Discord, and lat
   `
   const runtime=await import('data:text/javascript,'+encodeURIComponent(doubles+'\nexport let getIdle=()=>45; export function setIdle(f){getIdle=f}\n'+code))
   runtime.setIdle(()=>idle)
-  m.settings({autonomía:true,ideasPrivadas:true,intervalo:5,leerVoz:true,modelo:'local'})
+  m.settings({taller:false,ausente:false,autonomía:true,ideasPrivadas:true,intervalo:5,leerVoz:true,modelo:'local'})
   m.add('El telescopio',{temas:['telescopio']},'charla',now)
   runtime.setupPresence(m,text=>said.push(text),()=>connected)
   now+=360000

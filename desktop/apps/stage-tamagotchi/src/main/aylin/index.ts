@@ -32,7 +32,7 @@ function ensureOllama() {
     const installed = join(process.env.LOCALAPPDATA ?? '', 'Programs', 'Ollama', 'ollama.exe')
     owned = spawn(existsSync(installed) ? installed : 'ollama.exe', ['serve'], {
       shell: false, windowsHide: true, stdio: 'ignore',
-      env: { ...process.env, OLLAMA_HOST: '127.0.0.1:11434', OLLAMA_NO_CLOUD: '1' },
+      env: { ...process.env, OLLAMA_HOST: '127.0.0.1:11434', OLLAMA_NO_CLOUD: '1', OLLAMA_KV_CACHE_TYPE:process.env.OLLAMA_KV_CACHE_TYPE||'q8_0', OLLAMA_NUM_PARALLEL:'1', OLLAMA_MAX_LOADED_MODELS:'1', OLLAMA_CONTEXT_LENGTH: process.env.OLLAMA_CONTEXT_LENGTH || '4096' },
     })
     owned.once('error', () => { owned = undefined })
     owned.once('exit', () => { owned = undefined })
@@ -69,7 +69,7 @@ export async function startAylinLocal() {
   const social = setupSocial(mind)
   const cancelPresence = setupPresence(mind, social.say, social.connected)
   const secret = randomBytes(32).toString('hex')
-  const server = studio(mind, secret, undefined, social.begin)
+  const server = studio(mind, secret, undefined, social.begin, social.hear, social.warm)
   server.listen(8765, '127.0.0.1')
   try {
     await once(server, 'listening')

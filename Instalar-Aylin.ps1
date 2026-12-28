@@ -81,7 +81,13 @@ if ((-not (Test-Path -LiteralPath $bank)) -or
     ((Get-FileHash -LiteralPath $bank -Algorithm SHA256).Hash -eq '4a1c7c85051f6d9e1b44ce56d0cf169e44d04b3a2a39fb79f521598b51575b62')) { Copy-Item -LiteralPath (Join-Path $root 'Dialogos-Aylin.txt') -Destination $bank }
 $moduleDir = Join-Path $install 'companion'
 New-Item -ItemType Directory -Force -Path $moduleDir | Out-Null
+$backup = Join-Path $moduleDir ('respaldo-' + (Get-Date -Format 'yyyyMMdd-HHmmss-fff'))
 foreach ($file in @('bridge.mjs','social-memory.mjs','policy.mjs','package.json','package-lock.json','voice.py','qwen_worker.py','controls.ps1','install.py')) {
+  $old = Join-Path $moduleDir $file
+  if ((Test-Path -LiteralPath $old) -and ((Get-FileHash -LiteralPath $old).Hash -ne (Get-FileHash -LiteralPath (Join-Path $root "companion\$file")).Hash)) {
+    New-Item -ItemType Directory -Force -Path $backup | Out-Null
+    Copy-Item -LiteralPath $old -Destination $backup
+  }
   Copy-Item -LiteralPath (Join-Path $root "companion\$file") -Destination $moduleDir -Force
 }
 Push-Location $moduleDir
@@ -99,6 +105,8 @@ try {
   if ($LASTEXITCODE -ne 0) { Write-Warning 'Kokoro no disponible. Selecciona Piper.' }
   & .\env\Scripts\python.exe install.py
   if ($LASTEXITCODE -ne 0) { throw 'No se pudieron descargar las voces y el reconocimiento local.' }
+  & .\env\Scripts\python.exe -c "import faster_whisper, piper, numpy; from pathlib import Path; assert Path('asr/model.bin').is_file(), 'Whisper incompleto'"
+  if ($LASTEXITCODE) { throw 'No se pudo validar el reconocimiento local de voz.' }
   if ($ConVozQwen) {
     & .\env\Scripts\python.exe -m venv qwen-env
     if ($LASTEXITCODE) { throw 'No se pudo crear el entorno para Qwen.' }

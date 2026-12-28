@@ -28,7 +28,7 @@ export function lightweight(text) {
 export function isLocalModel(m) {
   return typeof m?.name === 'string' && Number(m.size) > 0 && !/embed|rerank/i.test(m.name) && !m.remote_model && !m.remote_host && !/[:/-]cloud(?:$|[:/-])/i.test(m.name)
 }
-export function studio(m, key, backend = 'http://127.0.0.1:11434', beginVoice) {
+export function studio(m, key, backend = 'http://127.0.0.1:11434', beginVoice, hear, warm) {
   let busy = false
   async function request(path, init = {}) {
     return fetch(backend + path, { ...init, redirect: 'error', signal: init.signal ?? AbortSignal.timeout(10000) })
@@ -92,6 +92,47 @@ export function studio(m, key, backend = 'http://127.0.0.1:11434', beginVoice) {
         const catalogue=await models()
         return send({ object: 'list', preferred:m.c.modelo, data: catalogue.map(x => ({ id: x.name, size: x.size, object: 'model', owned_by: 'local' })) })
       }
+      if(path==='/v1/prepare'&&req.method==='POST'){
+        const installed=await models()
+        const target=selectModel(installed,m.c.modelo)
+        if(!target)return send({error:'No hay modelos de conversación locales.'},400)
+        m.active++
+        try{
+          const signal=AbortSignal.any([controller.signal,AbortSignal.timeout(120000)])
+          const r=await request('/api/generate',{method:'POST',signal,headers:{'Content-Type':'application/json'},
+            body:JSON.stringify({model:target.name,stream:false,keep_alive:'10m',options:{num_ctx:4096}})})
+          if(!r.ok)return send({error:errorText(await r.text())},r.status)
+          await r.text()
+          return send({model:target.name,voice:await warm?.()})
+        }finally{m.active--}
+      }
+      if(path==='/v1/hear'&&req.method==='POST'&&hear){
+        const parts=[]
+        let n=0
+        for await(const chunk of req){
+          n+=chunk.length
+          if(n>960000)return send({error:'Máximo 30 segundos por turno.'},413)
+          parts.push(chunk)
+        }
+        if(n<3200||n%2)return send({error:'Se esperaba PCM mono de 16 kHz.'},400)
+        m.active++
+        try{return send({text:await hear(Buffer.concat(parts).toString('base64'))})}
+        finally{m.active--}
+      }
+      if(path==='/v1/runtime'&&req.method==='GET'){
+        const name=new URL(req.url,'http://localhost').searchParams.get('model')
+        const model=(await models()).find(x=>x.name===name)
+        if(!model)return send({error:'El modelo ya no está instalado.'},400)
+        const read=async(path,body)=>{
+          try{
+            const response=await request(path,body?{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)}:{})
+            if(response.ok)return await response.json()
+          }catch{}
+        }
+        const [ps,info]=await Promise.all([read('/api/ps'),read('/api/show',{model:name})])
+        const active=ps?.models?.find(x=>x.name===name||x.model===name)
+        return send({known:!!ps,active:!!active,bytes:active?.size,vram:active?.size_vram,context:active?.context_length,capabilities:info?.capabilities})
+      }
       if (path !== '/v1/chat/completions' || req.method !== 'POST') return send({ error: 'Ruta inexistente' }, 404)
       const chunks = []
       let size = 0
@@ -102,7 +143,9 @@ export function studio(m, key, backend = 'http://127.0.0.1:11434', beginVoice) {
       const body = JSON.parse(Buffer.concat(chunks).toString())
       if (!Array.isArray(body.messages) || !body.messages.length) return send({ error: 'Faltan mensajes' }, 400)
       const available = await models(body.model)
-      const model = !body.model||body.model==='auto'||(body.model==='qwen3.5:9b'&&!available.some(x=>x.name===body.model))
+      const talk=body.aylinVoice===true
+      delete body.aylinVoice
+      const model = !body.model||body.model==='auto'
         ? selectModel(available,m.c.modelo) : available.find(x => x.name === body.model || x.name === body.model + ':latest')
       if (!model) return send({ error: 'Selecciona un modelo descargado de Ollama, no un modelo cloud.' }, 400)
       const last = body.messages.at(-1)
@@ -117,7 +160,17 @@ export function studio(m, key, backend = 'http://127.0.0.1:11434', beginVoice) {
       let r, levelUsed=0
       for(let level=0;level<=2;level++){
         const payload=makeRequest(body,model.name,persona,level)
-        r=await request(path,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload),signal})
+        if(talk){
+          payload.max_tokens=256
+          payload.reasoning_effort='none'
+          payload.messages[0].content+=' Turno de voz. Contesta de forma oral, breve y sin listas salvo que te pidan detalle.'
+        }
+        const post=()=>request(path,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload),signal})
+        r=await post()
+        if(talk&&r.status===400&&/reasoning|think/i.test(await r.clone().text())){
+          delete payload.reasoning_effort
+          r=await post()
+        }
         if(r.ok){levelUsed=level;break}
         const reason=errorText(await r.text())
         if(r.status!==400||!overflow(reason))return send({error:reason},r.status)
@@ -125,8 +178,9 @@ export function studio(m, key, backend = 'http://127.0.0.1:11434', beginVoice) {
       }
       res.writeHead(200, { 'Content-Type': body.stream ? 'text/event-stream' : 'application/json' })
       const decoder=new TextDecoder()
-      const say=last.role==='user'&&m.c.leerVoz&&!body.response_format?beginVoice?.():undefined
-      const output=reader(say)
+      const say=last.role==='user'&&(m.c.leerVoz||talk)&&!body.response_format?beginVoice?.(talk):undefined
+      let spoken
+      const output=reader(say?piece=>{spoken=say(piece)}:undefined)
       let raw=''
       for await(const chunk of r.body){
         const data=decoder.decode(chunk,{stream:true})
@@ -135,6 +189,7 @@ export function studio(m, key, backend = 'http://127.0.0.1:11434', beginVoice) {
         if(!res.write(chunk))await once(res,'drain',{signal:controller.signal})
       }
       const reply=output.finish(body.stream?undefined:raw+decoder.decode())
+      if(talk&&spoken)await spoken
       res.end()
       if (!controller.signal.aborted && text.trim()) void learn(text, epoch, model.name, reply, reply&&!body.response_format&&levelUsed<2?trial:{}).catch(() => {})
     } catch (e) {

@@ -20,7 +20,7 @@ test('critique is observational by default, accepts two votes, persists and roll
   const file=join(dir,'db')
   let m=new Mind(file)
   t.after(()=>{m.db.close();rmSync(dir,{recursive:true,force:true})})
-  seed(m)
+  m.settings({ensayos:false});seed(m)
   assert.equal(m.state().revision.phase,'observación')
   assert.equal(m.state().revision.guide,'')
   m.settings({ensayos:true})
@@ -70,7 +70,7 @@ test('sensitive data and unsafe creative responses stay out of the diary and wor
 test('absence is separate, bounded and private, only finished pieces enter chat',()=>{
   const m=new Mind()
   const t=new Date(2026,8,1,14).getTime()
-  m.settings({iniciativaLibre:true,autonomía:true,taller:true,ideasPrivadas:true})
+  m.settings({ausente:false,iniciativaLibre:true,autonomía:true,taller:true,ideasPrivadas:true})
   assert.equal(eligible(m.c,[],t,0,850,true),false)
   m.settings({ausente:true})
   assert.equal(eligible(m.c,[],t,0,850,true),true)
