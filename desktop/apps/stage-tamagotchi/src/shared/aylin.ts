@@ -111,3 +111,33 @@ export const presence = defineInvokeEventa<string, { op: 'look' | 'pause' | 'ref
 
 export const expression = defineInvokeEventa<{gesture:string, intensity:number}, {text:string}>('eventa:invoke:aylin:expression')
 export const cutoff = defineInvokeEventa<number>('eventa:invoke:aylin:cutoff')
+
+export interface AgencyState {
+  research?:{sources:{url:string,snippet:string}[],summary:string}
+  pc:boolean
+  busy:boolean
+  enabled:boolean
+  web:boolean
+  topics:string
+  hours:number
+  mode:'auto'|'draft'|'review'
+  next:number
+  user:string
+  brave:boolean
+  status:string
+  items:{id:string,topic:string,text:string,created:number,stage:string,user:string,remote?:string,sources:{url:string,snippet:string}[]}[]
+}
+export interface AgencyRequest {
+  query?:string
+  op:'search'|'permissions'|'status'|'stop'|'pc'|'save'|'connect'|'disconnect'|'key'|'preview'|'approve'|'verify'|'discard'
+  id?:string
+  client?:string
+  key?:string
+  value?:boolean
+  topics?:string
+  hours?:number
+  enabled?:boolean
+  web?:boolean
+  mode?:string
+}
+export const agencyAction=defineInvokeEventa<AgencyState,AgencyRequest>('eventa:invoke:aylin:agency')

@@ -44,7 +44,8 @@ test('screen and Windows requests through the real local proxy, simulated native
   const m=new Mind()
   const spoken=[]
   let discord=false,vision=true,last
-  const local=runtime.setupPresence(m,()=>assert.fail('duplicate speech'),()=>discord,async goal=>'OpenSky '+goal)
+  let pc=true
+  const local=runtime.setupPresence(m,()=>assert.fail('duplicate speech'),()=>discord,async goal=>'OpenSky '+goal,{pc:()=>pc,stop(){},busy:()=>false})
   const server=studio(m,'abc',undefined,()=>async line=>spoken.push(line),undefined,undefined,local.desktop).listen(0,'127.0.0.1')
   await once(server,'listening')
   t.after(()=>{server.close();m.db.close()})
@@ -90,6 +91,11 @@ test('screen and Windows requests through the real local proxy, simulated native
   assert.match(await ask('Pulsa el botón Editar',true),/OpenSky Editar/)
   assert.equal(spoken.at(-1),'OpenSky Editar')
   assert.equal(await ask('Lista los controles'),'OpenSky ')
+  assert.equal(await ask('En esta ventana, conserva mis cambios'),'OpenSky /pc conserva mis cambios')
+  pc=false
+  for(const goal of ['Pulsa el botón Abrir','señala el botón Abrir','Lista los controles','/pc guarda todo'])
+    assert.match(await ask(goal),/desactivado/)
+  pc=true
   discord=true
   assert.match(await ask('pulsa el botón B'),/privacidad/)
   assert.equal(m.state().events.length,0)

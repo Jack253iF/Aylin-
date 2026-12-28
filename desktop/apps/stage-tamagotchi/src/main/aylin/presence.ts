@@ -11,7 +11,7 @@ import { presence } from '../../shared/aylin'
 import { eligible, smallChange } from './episodes.mjs'
 import { isLocalModel } from './proxy.mjs'
 
-export function setupPresence(m: Mind, say: (text: string) => void, connected: () => boolean, sky?:(goal:string,signal:AbortSignal)=>Promise<string>) {
+export function setupPresence(m: Mind, say: (text: string) => void, connected: () => boolean, sky?:(goal:string,signal:AbortSignal)=>Promise<string>, permissions?:{ pc:()=>boolean, stop:()=>void, busy:()=>boolean }) {
   let paused = false
   let locked = false
   let status = 'Lista'
@@ -33,7 +33,7 @@ export function setupPresence(m: Mind, say: (text: string) => void, connected: (
   powerMonitor.on('lock-screen', () => { locked = true; cancel() })
   powerMonitor.on('unlock-screen', () => { locked = false; last = Date.now() })
   powerMonitor.on('suspend', cancel)
-  const stop = () => { paused = true; cancel(); status = 'En pausa'; notify('Pausé la visión y la iniciativa.') }
+  const stop = () => { paused = true; permissions?.stop(); cancel(); status = 'En pausa'; notify('Pausé la visión y la iniciativa.') }
   const shortcut = globalShortcut.register('CommandOrControl+Shift+F9', stop)
   async function capture() {
     const d = screen.getPrimaryDisplay()
@@ -63,6 +63,7 @@ export function setupPresence(m: Mind, say: (text: string) => void, connected: (
   }
   async function run(op: 'look' | 'reflect' | 'point' | 'control' | 'inspect' | 'create', manual = false, goal = '', privateIdea = false, request?:{signal:AbortSignal,model?:string}) {
     const away=()=>m.c.ausente&&m.c.taller&&m.c.ideasPrivadas&&m.c.autonomía&&m.c.memoria&&m.c.diario&&powerMonitor.getSystemIdleTime()>300
+    if (permissions && !permissions.pc() && ['point','control','inspect'].includes(op))return 'Control del PC desactivado. Actívalo en el chat o en Módulos.'
     if (locked || paused || connected()) return 'En pausa por privacidad. Comprueba Discord y el bloqueo de pantalla.'
     if (running || m.active) return 'Estoy en otra conversación. Prueba en unos segundos.'
     const c = m.c
@@ -202,7 +203,7 @@ export function setupPresence(m: Mind, say: (text: string) => void, connected: (
     finally { running = undefined }
   }
   const tick = async () => {
-    if (paused || locked || running || m.active || connected()) return
+    if (paused || locked || running || m.active || connected() || permissions?.busy()) return
     const now = Date.now(), c=m.c, idle=powerMonitor.getSystemIdleTime()
     if ((c.iniciativaLibre || c.ideasPrivadas) && c.autonomía && c.memoria && c.diario && now-last>=c.intervalo*60000) {
       const state=m.state()
@@ -243,5 +244,5 @@ export function setupPresence(m: Mind, say: (text: string) => void, connected: (
     if(q.op==='inspect')return run('inspect',true)
     return status=await run(q.op,true,q.goal)
   })
-  return Object.assign(cancel,{desktop:(op:'look'|'point'|'control'|'inspect',goal:string,signal:AbortSignal,model?:string)=>run(op,true,goal,false,{signal,model})})
+  return Object.assign(cancel,{blocked:()=>paused||!!running||connected(),desktop:(op:'look'|'point'|'control'|'inspect',goal:string,signal:AbortSignal,model?:string)=>run(op,true,goal,false,{signal,model})})
 }

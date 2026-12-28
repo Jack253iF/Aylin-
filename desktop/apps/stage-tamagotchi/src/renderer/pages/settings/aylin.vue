@@ -2,6 +2,8 @@
 import { useConsciousnessStore } from '@proj-airi/stage-ui/stores/modules/consciousness'
 import { useProviderConfigStore } from '@proj-airi/stage-ui/stores/providers/config'
 import { useProviderStore } from '@proj-airi/stage-ui/stores/providers/provider'
+import AgencyPanel from '../../components/AgencyPanel.vue'
+import AgencyControls from '../../components/AgencyControls.vue'
 import LocalTalk from '../../components/LocalTalk.vue'
 import { useRouter, useRoute } from 'vue-router'
 import { skyDriver, presence, social } from '../../../shared/aylin'
@@ -275,8 +277,14 @@ onMounted(async () => { await refresh(); await loadPanel() })
         </div>
         <p class="whitespace-pre-line" role="status">{{ result || status }}</p>
       </template>
+      <template v-else-if="panel==='web-search'">
+        <AgencyPanel search-only />
+        <button @click="router.push('/settings/modules/web-search')">Opciones originales de AIRI (red externa restringida)</button>
+      </template>
+      <AgencyPanel v-else-if="panel==='autonomia'" />
       <template v-else-if="panel==='pc'">
         <h3>Control del PC · Windows</h3>
+        <AgencyControls />
         <label>Motor de botones
           <select :value="state.config.openSky?'sky':'native'" @change="setDriver(($event.target as HTMLSelectElement).value==='sky')">
             <option value="native">Windows incluido</option>
@@ -287,6 +295,7 @@ onMounted(async () => { await refresh(); await loadPanel() })
         <Button label="Instalar o restaurar OpenSky" :disabled="installing" @click="manageSky('install')" />
         <Button label="Buscar actualización en GitHub" :disabled="installing" @click="manageSky('update')" />
         <p role="status">{{ installing ? 'Comprobando OpenSky…' : skyStatus }}</p>
+        <p v-if="state.config.openSky">Prueba «en esta ventana, borra el último dígito». Tu modelo de Ollama elige un botón y OpenSky lo ejecuta si confirmas.</p>
         <p>Di «lista los controles», «pulsa el botón Guardar» o «señala el botón Guardar». Las acciones requieren confirmación. Para señalar desde este panel activa Visión.</p>
         <Button label="Windows · Enumerar controles visibles en 4 s" @click="sense('inspect')" />
         <input v-model="goal" placeholder="Elemento que quieres señalar, por ejemplo la lupa" class="rounded-lg bg-neutral-500/10 p-2">
@@ -521,7 +530,7 @@ onMounted(async () => { await refresh(); await loadPanel() })
         </label>
       </section>
       </template>
-      <Button v-if="!['modelo','oido','pc'].includes(panel)" label="Guardar cambios" :disabled="saving" @click="save" />
+      <Button v-if="!['modelo','oido','pc','autonomia','web-search'].includes(panel)" label="Guardar cambios" :disabled="saving" @click="save" />
     </div>
     <p v-if="status" role="status" class="text-sm">{{ status }}</p>
   </div>

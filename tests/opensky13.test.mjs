@@ -62,6 +62,11 @@ rl.on('line',line=>{
   assert.match(await sky.run('',signal),/Guardar/)
   assert.match(await openSky(root,async()=>false).run('Guardar',signal),/Cancelado/)
   assert.match(await sky.run('guardar',signal),/pulsado/)
+  assert.match(await sky.run('/pc conserva los cambios',signal,async prompt=>{
+    assert.match(prompt,/Guardar/)
+    return {index:0}
+  }),/pulsado/)
+  assert.match(await sky.run('/pc otro objetivo',signal,async()=>({index:90})),/inequívoco/)
   await install(true)
   await assert.rejects(sky.run('Guardar',signal),/cancelada/)
   await writeFile(exe,'corrupt')

@@ -2,6 +2,8 @@
 export function desktopIntent(raw,openSky=false){
   if(typeof raw!=='string'||raw.length>420||/[\p{Cc}\p{Cf}]/u.test(raw))return
   const s=raw.trim().replace(/^(?:ayl[ií]n[, ]+)?(?:por favor[, ]+)?[¿¡]?/iu,'').trim()
+  const objective=s.match(/^(?:\/pc|en esta ventana,?)\s+(.{1,240})$/iu)
+  if(objective&&openSky)return {op:'control',goal:'/pc '+objective[1]}
   const explicit=s.match(/^\/(ver|controles|pulsar|señalar)(?:\s+(.+))?$/iu)
   if(explicit){
     const op=({ver:'look',controles:'inspect',pulsar:'control',señalar:'point'})[explicit[1].toLowerCase()]

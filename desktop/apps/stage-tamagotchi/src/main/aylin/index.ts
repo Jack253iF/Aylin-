@@ -1,5 +1,7 @@
 import { openSky } from './opensky'
-import { skyDriver } from '../../shared/aylin'
+import { setupAgency } from './agency.mjs'
+import { safeStorage, shell } from 'electron'
+import { agencyAction, skyDriver } from '../../shared/aylin'
 import { setupPresence } from './presence'
 import { setupSocial } from './social'
 import { spawn } from 'node:child_process'
@@ -71,7 +73,13 @@ export async function startAylinLocal() {
   const social = setupSocial(mind)
   const sky=openSky(join(app.getPath('userData'),'opensky'),async(message,detail)=>
     (await dialog.showMessageBox({title:'Aylin · OpenSky',message,detail,buttons:['Cancelar','Aceptar'],cancelId:0,defaultId:0})).response===1)
-  const cancelPresence = setupPresence(mind, social.say, social.connected, sky.run)
+  let blocked:()=>boolean=()=>true
+  let cancel:()=>void=()=>{}
+  const jobs=setupAgency(mind,nativeFetch,shell,safeStorage,()=>cancel(),()=>blocked())
+  const cancelPresence = setupPresence(mind, social.say, social.connected, (goal,signal)=>sky.run(goal,signal,jobs.think),jobs)
+  cancel=cancelPresence
+  blocked=cancelPresence.blocked
+  app.once('before-quit',jobs.close)
   const secret = randomBytes(32).toString('hex')
   const server = studio(mind, secret, undefined, social.begin, social.hear, social.warm, cancelPresence.desktop)
   server.listen(8765, '127.0.0.1')
@@ -96,6 +104,10 @@ export async function startAylinLocal() {
   })
   const context = createContext(ipcMain).context
   const snapshot = () => ({ config: mind.c, ...mind.state(), reflections: mind.reflections() })
+  defineInvokeHandler(context, agencyAction, q=>{
+    if(!['search','permissions','status','stop','pc','save','connect','disconnect','key','preview','approve','verify','discard'].includes(q.op))throw Error('Acción desconocida.')
+    return jobs.handle(q)
+  })
   defineInvokeHandler(context, skyDriver, op=>{
     if(!['status','install','update'].includes(op))throw Error('Operación desconocida')
     return sky.manage(op)

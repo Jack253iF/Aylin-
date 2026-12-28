@@ -1,8 +1,40 @@
 # Aylin — escritorio local
 
-**Versión 1.3.0 · Windows 10/11 x64 · Español por defecto**
+**Versión 1.4.0 · Windows 10/11 x64 · Español por defecto**
 
 Aylin es una compañera digital personal basada en el escritorio de código abierto de AIRI, conservando su avatar, chat, voz, selector de modelo y ajustes. Esta edición no requiere una cuenta de AIRI, créditos Flux ni suscripción. La generación de texto se realiza mediante Ollama instalado en la misma computadora.
+
+## 1.4 · Autonomía, investigación y permisos
+
+Actualiza con el mismo instalador. Puedes probar la planificación local sin contratar servicios ni conectar cuentas.
+
+### Primera prueba sin publicar
+
+1. Elige un modelo instalado en **Módulos → Modelo**. En **Autonomía**, escribe dos o tres temas públicos atemporales separados por punto y coma. Por ejemplo, Fotografía nocturna; Aprender música; Dibujo con lápices.
+2. Deja **Solo borradores locales** y la investigación web apagada. Guarda los cambios y pulsa **Probar ahora**. Comprueba el tema elegido y la redacción. Esta prueba nunca publica. Archiva el borrador antes de iniciar otro ciclo.
+3. Activa la iniciativa de segundo plano y guarda. Aylin evalúa el objetivo al cabo de uno o dos minutos y después según el intervalo elegido. Puede decidir esperar. Un borrador pendiente o un envío sin verificar detiene el ciclo. Revisa también el horario de silencio y la autonomía general en Mente y Taller.
+4. Funciona en el proceso principal mientras Aylin siga ejecutándose. Puedes minimizarla y cerrar el navegador. El trabajo con APIs puede continuar con la pantalla bloqueada. Las acciones de escritorio requieren una sesión desbloqueada. Con Aylin cerrada, Windows suspendido o el PC apagado no hay ejecución. Al volver, se evalúa el próximo ciclo pendiente sin acumular publicaciones. Se necesita internet para Brave y X. El modo de borradores sin búsqueda usa solo Ollama.
+5. Comprueba **Detener** en el chat. Debe bloquear el PC, cancelar las tareas actuales y dejar las publicaciones en modo borrador. No puede retirar solicitudes ya recibidas por X, borrar publicaciones ni revocar la cuenta. Para reanudar, configura de nuevo los permisos. **Ctrl + Mayús + F9** también pausa Visión e iniciativa si Windows permite registrar el atajo. Despausa desde Visión.
+
+### Control de la computadora
+
+El botón **PC bloqueado / PC activo** del chat normal, flotante y del módulo Control del PC funciona independientemente de la publicación en X. El permiso empieza apagado y se guarda. Al revocarlo se cancela el control pendiente. La observación de pantalla tiene un permiso propio en Visión.
+
+Con OpenSky instalado y elegido, activa el PC y abre la Calculadora. Di «en esta ventana, borra el último dígito» o escribe `/pc borra el último dígito`. Muestra la ventana en cuatro segundos y permite la lectura de controles. Ollama selecciona un índice de una lista de hasta 50 botones. OpenSky verifica la identidad del botón y de la ventana antes de pulsarlo con tu autorización. Si no hay un candidato claro, usa la orden por nombre exacto. No hay ejecución de código del modelo ni navegación libre en segundo plano.
+
+### Búsqueda web
+
+En **Módulos → Búsqueda web**, guarda una clave de [Brave Search API](https://api-dashboard.search.brave.com/). Haz una consulta sin información personal. Se comparan fragmentos de dos o tres sitios distintos, no artículos completos. Confirma los datos abriendo las fuentes. La búsqueda manual no se guarda en el diario. El panel original de AIRI continúa accesible con su restricción de red.
+
+En Autonomía, la investigación es opcional. Brave recibe el tema elegido de la lista autorizada. Ollama recibe los fragmentos y redacta en local. Los borradores con fuentes siempre requieren revisión. El registro de actividad conserva localmente hasta 40 propuestas con sus fuentes, incluido lo archivado, aparte del diario. La planificación usa temas y propuestas previas, sin enviar el historial privado de conversación ni las capturas a estas APIs.
+
+### Conectar X de forma opcional
+
+1. En el [portal de desarrolladores](https://developer.x.com/) configura una aplicación pública de escritorio o nativa, OAuth 2.0 con lectura y escritura. Registra exactamente `http://127.0.0.1:8766/callback` como URL de retorno. Necesitas acceso a lectura de cuenta, creación y consulta de posts. X y Brave pueden cobrar por el uso.
+2. En **Autonomía → Cuenta de X** pega solo el Client ID público y pulsa Conectar. Autoriza en el navegador. Aylin usa PKCE y solicita tweet.read, tweet.write, users.read y offline.access. Verifica el nombre de la cuenta. Los tokens renovables y la clave de búsqueda se cifran mediante Electron safeStorage en Windows. Retirar la cuenta elimina los tokens locales. Para revocar también el permiso externo, hazlo desde X.
+3. Empieza en **Pedir autorización**. Solo pulsa Publicar si deseas un envío real. **Automático** admite reflexiones originales sin búsqueda de los temas configurados. Este permiso da al modelo capacidad de publicar sin revisión individual. Los filtros de palabras y similitud pueden fallar. Evita temas privados, de riesgo o de actualidad. No configures tendencias. Respeta las [reglas de automatización de X](https://help.x.com/en/rules-and-policies/x-automation) y la identificación de cuentas automatizadas que corresponda.
+4. El límite local es un intento de publicación en 24 horas. X se usa mediante su API oficial, sin automatizar su página. Aylin comprueba ID, autor y texto. Los éxitos se registran como recuerdo si el diario y la memoria están activos y los filtros lo permiten. Si el resultado es incierto, revisa la cuenta antes de archivar. Verificar no reenvía. Las publicaciones automáticas pendientes de revisión no se liberan por cambiar el permiso.
+5. Si hay error de conexión comprueba el puerto local 8766, el tipo de aplicación, el retorno y los permisos. Ante un error de Ollama, revisa que el modelo seleccionado soporte respuestas JSON y que esté disponible localmente. La autonomía se aplaza durante el chat, el control del escritorio o la conexión a Discord.
 
 ## 1.3 · Control del PC e interrupciones
 
@@ -28,7 +60,7 @@ Son peticiones concretas, no navegación autónoma. Un modelo visual no recibe l
 
 Prueba con la Calculadora de Windows. Di «Lista los controles», cambia a la calculadora y autoriza la consulta. Elige un nombre de la lista y di «Pulsa el botón» seguido del nombre. Verifica el programa y el objetivo antes de aceptar. En la vía visual comprueba dónde está el puntero y usa el teclado para confirmar sin moverlo. Un cambio en torno al objetivo, cambios grandes en pantalla o un movimiento del cursor pueden cancelar la acción. Algunas ventanas elevadas y aplicaciones sin controles accesibles no son compatibles.
 
-Se vuelve a mostrar **Búsqueda web**, con la configuración original de AIRI. El bloqueo de red externa continúa activo. Esta versión no habilita navegación autónoma ni comparte capturas con buscadores.
+Se vuelve a mostrar **Búsqueda web**, con la configuración original de AIRI. El bloqueo de red externa del panel original continúa activo. Esta versión no habilita navegación autónoma ni comparte capturas con buscadores.
 
 ## 1.1 · Módulos locales
 

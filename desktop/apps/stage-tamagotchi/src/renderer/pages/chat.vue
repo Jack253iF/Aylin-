@@ -8,6 +8,7 @@ import { useCharacterPick } from '@proj-airi/stage-ui/composables/use-character-
 import { computed, useTemplateRef } from 'vue'
 import { useI18n } from 'vue-i18n'
 
+import AgencyControls from '../components/AgencyControls.vue'
 import ChatSpeechMuteButton from '../components/chat-window/chat-speech-mute-button.vue'
 import ChatWindowStyleMenu from '../components/chat-window/chat-window-style-menu.vue'
 import InteractiveArea from '../components/InteractiveArea.vue'
@@ -57,6 +58,7 @@ useChatDraftHandover(interactiveArea)
         </button>
       </template>
       <template #actions>
+        <AgencyControls />
         <ChatSpeechMuteButton />
         <ChatWindowStyleMenu />
       </template>

@@ -45,10 +45,11 @@ export function useModulesList() {
       ['mente','Mente','Identidad, emociones, estilo y autocrítica','brain'],
       ['memoria','Memoria','Diario, hábitos y recuerdos','book-open'],
       ['taller','Iniciativa y taller','Proyectos privados y horario de silencio','sparkles'],
+      ['autonomia','Autonomía','Objetivos, búsqueda y publicaciones en X','calendar-clock'],
       ['pc','Control del PC','Ventanas y acciones con permiso','monitor'],
-      ['web-search','Búsqueda web','Configuración original de AIRI · acceso externo desactivado','globe'],
+      ['web-search','Búsqueda web','Brave Search y análisis con Ollama','globe'],
       ['discord','Discord','Opcional · requiere conexión externa','headphones'],
-    ].map(([id,name,description,icon])=>({id,name,description,icon:'i-lucide:'+icon,to:id==='web-search'?'/settings/modules/web-search':'/settings/aylin?panel='+id,configured:false,category:'essential'})))
+    ].map(([id,name,description,icon])=>({id,name,description,icon:'i-lucide:'+icon,to:'/settings/aylin?panel='+id,configured:false,category:'essential'})))
     return {modulesList,categorizedModules:computed<Record<string,Module[]>>(()=>({essential:modulesList.value})),categoryNames:computed(()=>({essential:'Aylin',messaging:'Mensajes',gaming:'Juegos'}))}
   }
 

@@ -25,6 +25,7 @@ import ChatDanmakuFeedMenu from '../components/chat-window/chat-danmaku-feed-men
 import ChatMagnetEdge from '../components/chat-window/chat-magnet-edge.vue'
 import ChatMoveGrip from '../components/chat-window/chat-move-grip.vue'
 import ChatPinIcon from '../components/chat-window/chat-pin-icon.vue'
+import AgencyControls from '../components/AgencyControls.vue'
 import ChatSpeechMuteButton from '../components/chat-window/chat-speech-mute-button.vue'
 import ChatWindowStyleMenu from '../components/chat-window/chat-window-style-menu.vue'
 import InteractiveArea from '../components/InteractiveArea.vue'
@@ -851,7 +852,8 @@ const gripListeners = {
               </div>
               <div :class="['shrink-0', dockStandIn ? 'opacity-0' : '']">
                 <Dock ref="chat-island" variant="blurry" size="md">
-                  <ChatSpeechMuteButton variant="dock" />
+                  <AgencyControls />
+        <ChatSpeechMuteButton variant="dock" />
                   <DockButton v-bind="danmakuControl" @click="toggleDanmaku" />
                   <ChatWindowStyleMenu variant="dock" />
                 </Dock>
@@ -898,7 +900,8 @@ const gripListeners = {
                   <ChatConversationButton :layout="verticalDock ? 'avatar' : 'title'" :mirrored="dockMirrored" @click="listOpen = true" />
                   <DockSeparator />
                   <div :class="['flex shrink-0 items-center', verticalDock ? 'flex-col' : dockMirrored ? 'flex-row-reverse' : '']">
-                    <ChatSpeechMuteButton variant="dock" />
+                    <AgencyControls />
+        <ChatSpeechMuteButton variant="dock" />
                     <DockButton v-bind="danmakuControl" @click="toggleDanmaku" />
                     <DockButton v-bind="pinControl" @click="togglePinned">
                       <ChatPinIcon :together="attached" :pressed="pinControl.pressed" :class="['size-4']" />
