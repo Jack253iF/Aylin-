@@ -62,8 +62,8 @@ const sources={
   'node:child_process':'export const spawn=globalThis.worker'
 }
 registerHooks({resolve(name,ctx,next){if(Object.hasOwn(sources,name))return {shortCircuit:true,url:'data:text/javascript,'+encodeURIComponent(sources[name])};return next(name,ctx)}})
-process.stdin.on('data',line=>{const q=JSON.parse(line);if(q.utterance){utterance=q.utterance;recording=true;speaker.emit('start','456')}else if(q.dm)globalThis.bot.emit('messageCreate',{...message(q.dm),channelId:'dm',id:'dm1',mentions:{users:new Set()},channel:{type:1,sendTyping:async()=>{}}})
-else if(q.guild)globalThis.bot.emit('messageCreate',{...message(q.guild),channelId:'text',id:'m1',guildId:'123',channel:{type:0,sendTyping:async()=>{}}})
+process.stdin.on('data',line=>{const q=JSON.parse(line);if(q.utterance){utterance=q.utterance;recording=true;speaker.emit('start','456')}else if(q.dm)globalThis.bot.emit('messageCreate',{...message(q.dm),channelId:'333',id:'dm1',mentions:{users:new Set()},channel:{type:1,sendTyping:async()=>{}}})
+else if(q.guild)globalThis.bot.emit('messageCreate',{...message(q.guild),channelId:'334',id:'m1',guildId:'123',channel:{type:0,sendTyping:async()=>{}}})
 else if(q.simulate)globalThis.bot.emit('messageCreate',message(q.simulate))})
 await import('./bridge.mjs')
 `

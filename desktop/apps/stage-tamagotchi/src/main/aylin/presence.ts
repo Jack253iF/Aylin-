@@ -11,7 +11,7 @@ import { presence } from '../../shared/aylin'
 import { eligible, smallChange } from './episodes.mjs'
 import { isLocalModel } from './proxy.mjs'
 
-export function setupPresence(m: Mind, say: (text: string) => void, connected: () => boolean, sky?:(goal:string,signal:AbortSignal)=>Promise<string>, permissions?:{ textOnly?:()=>boolean, pc:()=>boolean, stop:()=>void, busy:()=>boolean }) {
+export function setupPresence(m: Mind, say: (text: string) => void, connected: () => boolean, sky?:(goal:string,signal:AbortSignal,model?:string)=>Promise<string>, permissions?:{ textOnly?:()=>boolean, pc:()=>boolean, stop:()=>void, busy:()=>boolean }) {
   let paused = false
   let locked = false
   let status = 'Lista'
@@ -73,7 +73,7 @@ export function setupPresence(m: Mind, say: (text: string) => void, connected: (
     const rev = revision
     const valid = () => !request?.signal.aborted && !locked && !paused && !restricted() && !m.active && rev === revision && epoch === m.epoch
     const controller = running = new AbortController()
-    const signal = AbortSignal.any([controller.signal, AbortSignal.timeout(120000),...(request?[request.signal]:[])])
+    const signal = AbortSignal.any([controller.signal, AbortSignal.timeout(op==="control"&&goal.startsWith("/pc ")?170000:120000),...(request?[request.signal]:[])])
     const api = async (path: string, data?: object) => {
       const r = await fetch('http://127.0.0.1:11434/api/' + path, { signal, redirect: 'error', method: data ? 'POST' : 'GET', headers: { 'Content-Type': 'application/json' }, body: data ? JSON.stringify(data) : undefined })
       if(!r.ok){
@@ -94,7 +94,7 @@ export function setupPresence(m: Mind, say: (text: string) => void, connected: (
         try {
           if(c.openSky||goal.startsWith('/tabs ')){
             if(!sky)return 'OpenSky no está disponible.'
-            return await sky(op==='inspect'?'':goal.trim(),signal)
+            return await sky(op==='inspect'?'':goal.trim(),signal,request?.model)
           }
           const script = await readFile(join(app.getPath('exe'), '..', 'companion', 'controls.ps1'), 'utf8')
           if(!valid())return 'Cancelado.'

@@ -1,3 +1,4 @@
+import { echoes,uniqueStream } from './no-echo.mjs'
 import { desktopIntent,localReply } from './desktop-intent.mjs'
 import { privateData } from './revision.mjs'
 import { makeRequest, errorText, overflow, reader, selectModel } from './conversation.mjs'
@@ -177,7 +178,7 @@ export function studio(m, key, backend = 'http://127.0.0.1:11434', beginVoice, h
       const trial={}
       const persona=m.prompt(text,body.messages.slice(-9,-1),trial)
       const signal=AbortSignal.any([controller.signal, AbortSignal.timeout(300000)])
-      let r, levelUsed=0
+      let r, finalPayload, levelUsed=0
       for(let level=0;level<=2;level++){
         const payload=makeRequest(body,model.name,persona,level)
         if(talk){
@@ -191,7 +192,7 @@ export function studio(m, key, backend = 'http://127.0.0.1:11434', beginVoice, h
           delete payload.reasoning_effort
           r=await post()
         }
-        if(r.ok){levelUsed=level;break}
+        if(r.ok){finalPayload=payload;levelUsed=level;break}
         const reason=errorText(await r.text())
         if(r.status!==400||!overflow(reason))return send({error:reason},r.status)
         if(level===2)return send({error:'El contexto de '+model.name+' no alcanza incluso sin historial. Reduce el mensaje o la imagen, o amplía el contexto en Ollama. Se conservó tu mensaje completo.'},400)
@@ -204,7 +205,14 @@ export function studio(m, key, backend = 'http://127.0.0.1:11434', beginVoice, h
       const guard=body.stream&&!body.tools?.length&&!body.response_format&&!/repite|repetir|repetici[oó]n/i.test(text)
       const output=reader(say?piece=>{spoken=say(piece)}:undefined,guard)
       let raw=''
-      for await(const chunk of r.body){
+      const prior=guard?echoes(body.messages.slice(0,-1)):[]
+      const stream=prior.length?uniqueStream(r.body,prior,async()=>{
+        const messages=[{role:'system',content:finalPayload.messages[0].content.slice(0,1500)+' Tu respuesta anterior se repitió. Responde con un enfoque distinto al último mensaje, sin saludo ni muletillas.'},...finalPayload.messages.slice(1)]
+        const fresh=await request(path,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({...finalPayload,messages}),signal})
+        if(!fresh.ok)throw Error('Ollama no pudo reformular la respuesta.')
+        return fresh.body
+      }):r.body
+      for await(const chunk of stream){
         const data=decoder.decode(chunk,{stream:true})
         if(body.stream)output.feed(data)
         else if(raw.length<200000)raw+=data

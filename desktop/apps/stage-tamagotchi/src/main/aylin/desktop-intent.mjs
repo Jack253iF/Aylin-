@@ -3,6 +3,10 @@ export function desktopIntent(raw,openSky=false){
   if(typeof raw!=='string'||raw.length>420||/[\p{Cc}\p{Cf}]/u.test(raw))return
   const s=raw.trim().replace(/^(?:ayl[ií]n[, ]+)?(?:por favor[, ]+)?[¿¡]?/iu,'').trim()
   const instruction=s.replace(/^(?:usa|utiliza|controla) (?:(?:mi|el|la) )?(?:pc|ordenador|computadora|equipo)(?:,? y|,| para)\s+/iu,'')
+  if(openSky&&/^(?:opensky[, ]+|controla mi pantalla[, ]+)/iu.test(s)){
+    const goal=s.replace(/^(?:opensky[, ]+|controla mi pantalla[, ]+)/iu,'').trim()
+    if(goal)return {op:'control',goal:'/pc '+goal}
+  }
   const tabs=instruction.match(/^(?:abre|abrir|ábreme|crea|crear|abr[eí]me)(?: (una|dos|tres|cuatro|cinco|[1-5]))?(?: nuevas?)? pestaña(s?)(?: nuevas?)?(?: (?:en (?:el )?)?(navegador|chrome|edge|firefox))?[.!?]*$/iu)
   if(tabs){
     const count=({una:1,dos:2,tres:3,cuatro:4,cinco:5})[tabs[1]?.toLowerCase()]||Number(tabs[1])||(tabs[2]?2:1)
@@ -11,6 +15,7 @@ export function desktopIntent(raw,openSky=false){
   if(/^(?:abre|abrir|ábreme) (?:el )?(?:navegador|chrome|edge|firefox)[.!?]*$/iu.test(instruction))
     return {op:'control',goal:'/tabs 1 '+instruction.replace(/[.!?]+$/u,'').split(' ').at(-1).toLowerCase()}
   if(openSky&&s!==instruction)return {op:'control',goal:'/pc '+instruction}
+  if(openSky&&/^(?:abre|cambia a|vuelve a|desplázate|desplazate|haz scroll|escribe en|cierra la pestaña|pulsa la tecla|copia de|pega en|mueve el cursor)\b/iu.test(s))return {op:'control',goal:'/pc '+s}
   const objective=s.match(/^(?:\/pc|en esta ventana,?)\s+(.{1,240})$/iu)
   if(objective&&openSky)return {op:'control',goal:'/pc '+objective[1]}
   const explicit=s.match(/^\/(ver|controles|pulsar|señalar)(?:\s+(.+))?$/iu)

@@ -1,6 +1,7 @@
 import { modelFor, textSession } from './discord-text.mjs'
+let socialEnabled=false,room='',friends
 let chats,textStatus=''
-import { PublicNotes } from './social-memory.mjs'
+import { FriendProfiles, PublicNotes } from './social-memory.mjs'
 import { existsSync } from 'node:fs'
 import { spawn } from 'node:child_process'
 import { createInterface } from 'node:readline'
@@ -81,7 +82,7 @@ function leave(){
   const old=conn;conn=null;if(old && old.state.status!=='destroyed')old.destroy()
   status=client?'Fuera de la llamada':'Sin conexión'
 }
-function disconnect(){chats?.close();chats=undefined;textStatus="";leave();client?.destroy();client=null;selected=null;status='Sin conexión'}
+function disconnect(){room='';socialEnabled=false;chats?.close();chats=undefined;textStatus="";leave();client?.destroy();client=null;selected=null;status='Sin conexión'}
 async function response(text,user,requireConsent=false,quip=false){
   const turnNumber=outputTurn, key=revoked.get(user)
   const controller=thinking=new AbortController()
@@ -194,7 +195,8 @@ async function login(token){
   disconnect()
   const {Client,GatewayIntentBits:I,Partials}=await import('discord.js')
   voice=await import('@discordjs/voice')
-  const bot=client=new Client({intents:[I.Guilds,I.GuildVoiceStates,I.GuildMessages,I.DirectMessages],partials:[Partials.Channel],allowedMentions:{parse:[],repliedUser:false}})
+  socialEnabled=settings.textoLibre===true
+  const bot=client=new Client({intents:[I.Guilds,I.GuildVoiceStates,I.GuildMessages,I.DirectMessages,...(socialEnabled?[I.MessageContent]:[])],partials:[Partials.Channel],allowedMentions:{parse:[],repliedUser:false}})
   bot.on('error',fail)
   bot.on('voiceStateUpdate',(before,after)=>{
     if(client!==bot||!selected||after.guild.id!==selected.guild.id||before.channelId===after.channelId)return
@@ -205,7 +207,11 @@ async function login(token){
     if(after.channelId===selected.id)arrival()
     if(conn&&!selected.members.some(m=>!m.user.bot))leave()
   })
-  const session=chats=textSession(bot,()=>client===bot,()=>settings,value=>{if(client===bot)textStatus=value})
+  const session=chats=textSession(bot,()=>client===bot,()=>settings,value=>{if(client===bot)textStatus=value},()=>{
+    const store=publicNotes()
+    friends??=new FriendProfiles(store.db)
+    return {store,friends}
+  })
   textStatus='Texto listo · privados y menciones, sin llamada.'
   bot.on('messageCreate',async msg=>{
     if(client!==bot||msg.author.bot)return
@@ -256,14 +262,15 @@ async function login(token){
     }catch(e){fail(e)}
   })
   const ready=new Promise((resolve,reject)=>{const t=setTimeout(()=>reject(Error()),25000);bot.once('clientReady',()=>{clearTimeout(t);resolve()});bot.login(token).catch(reject)})
-  try{await ready}catch{if(client===bot)disconnect();throw Error('No pude conectar. Revisa el token de bot y el acceso a Internet.')}
+  try{await ready}catch{if(client===bot)disconnect();throw Error(settings.textoLibre?'Activa Message Content Intent en Discord Developer Portal → Bot o desactiva participación y reconecta. Revisa también el token.':'No pude conectar. Revisa el token de bot y el acceso a Internet.')}
   if(bot!==client)return
   const app=await bot.application.fetch()
   owner=app.owner?.ownerId??app.owner?.id
   status='Conectada como '+bot.user.username
 }
 function snapshot(){
-  return {status,textStatus,joined:!!conn,selected:selected?.id||'',bot:client?.user?.id||'',channels:client?.isReady()?Array.from(client.channels.cache.values()).filter(c=>c.type===2&&c.joinable&&c.speakable&&c.permissionsFor(client.user)?.has('SendMessages')).map(c=>({id:c.id,name:c.guild.name+' / '+c.name})):[]}
+  const textChannels=socialEnabled&&client?.isReady()?Array.from(client.channels.cache.values()).filter(c=>c.type===0&&c.permissionsFor(client.user)?.has('SendMessages')&&c.permissionsFor(client.user)?.has('ViewChannel')).map(c=>({id:c.id,name:c.guild.name+' / '+c.name})):[]
+  return {status,textStatus,textChannel:room,textChannels,joined:!!conn,selected:selected?.id||'',bot:client?.user?.id||'',channels:client?.isReady()?Array.from(client.channels.cache.values()).filter(c=>c.type===2&&c.joinable&&c.speakable&&c.permissionsFor(client.user)?.has('SendMessages')).map(c=>({id:c.id,name:c.guild.name+' / '+c.name})):[]}
 }
 async function run(q){
   if(q.settings)settings={...settings,...q.settings}
@@ -283,6 +290,13 @@ async function run(q){
         await audio('say',{text:piece,qwen:q.settings?.qwen===true,natural:q.settings?.natural===true})
       }
       return 'Listo'
+    }
+    case 'textChannel':{
+      if(!chats||(q.channel&&!snapshot().textChannels.some(c=>c.id===q.channel)))throw Error('Vuelve a conectar y elige un canal permitido.')
+      room=q.channel||''
+      chats.select(room)
+      textStatus=room?'Canal activo. Cada participante usa @Aylin participar.':'Solo privados y menciones.'
+      break
     }
     case 'login':await login(q.token);break
     case 'join':

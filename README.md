@@ -1,8 +1,33 @@
 # Aylin — escritorio local
 
-**Versión 1.5.0 · Windows 10/11 x64 · Español por defecto**
+**Versión 1.6.0 · Windows 10/11 x64 · Español por defecto**
 
 Aylin es una compañera digital personal basada en el escritorio de código abierto de AIRI, conservando su avatar, chat, voz, selector de modelo y ajustes. Esta edición no requiere una cuenta de AIRI, créditos Flux ni suscripción. La generación de texto se realiza mediante Ollama instalado en la misma computadora.
+
+## 1.6 · OpenSky Desktop y participación social
+
+Actualiza Aylin con el instalador habitual. La actualización del controlador de botones de 1.5 por sí sola no instala el escritorio completo.
+
+### OpenSky con tu modelo de Ollama
+
+1. En **Módulos → Modelo**, elige un modelo local. Para tareas visuales usa uno con capacidad de visión, por ejemplo Qwen3-VL 8B. Prueba primero que responda en el chat. En automático se usa el último modelo activo disponible o la selección local de Aylin. No se descarga otro modelo.
+2. En **Módulos → Control del PC**, pulsa **Instalar o restaurar OpenSky Desktop**. Se descarga [OpenSky 0.9.20](https://github.com/saadkamal/opensky/tree/092e73f1ffbb65c25d993932897c1a9cabb53350) de Saad Kamal y colaboradores, conservando la licencia MIT. Requiere Windows x64, tar de Windows, Node 24 con npm, .NET Framework, espacio para Electron y acceso a GitHub y npm. El progreso se muestra en el módulo. No cierres la aplicación durante la instalación. Instalar ejecuta código externo localmente. La actualización manual propone una revisión posterior que puede no estar probada. Si no funciona, restaura la versión inicial.
+3. Comprueba el estado **Instalado**, selecciona OpenSky y activa **PC activo**. En el chat local prueba `/pc abre la Calculadora`. Luego prueba `/pc abre el Bloc de notas y escribe Hola desde Aylin` con un documento vacío. Para voz, empieza por «OpenSky» o «usa la computadora y…». Las tareas se autorizan antes de empezar. Muestra el destino durante la cuenta de cuatro segundos. La aplicación original puede requerir que confirmes pasos adicionales en su barra.
+4. La aplicación se inicia por tarea en un proceso Electron con un perfil propio. El adaptador conecta la entrada de comandos de OpenSky, conserva sus validaciones y dirige la inferencia al modelo local de Aylin. Puede capturar la pantalla, cambiar de ventana, escribir o pulsar controles con tus permisos. No expongas datos sensibles ni dejes tareas importantes sin supervisión. La red de las aplicaciones que abras sigue operativa. Los mensajes de Discord no tienen acceso al escritorio.
+5. OpenSky decide los pasos según su motor y las capacidades del modelo. La ejecución termina al recibir resultado, al revocar el permiso o tras unos 170 segundos. No hay garantía de éxito. Comprueba el resultado antes de repetir una acción. **Detener** o **Ctrl + Mayús + F9** cancelan el control pendiente, sin deshacer lo ya realizado. Algunas aplicaciones elevadas o protegidas no permiten automatización.
+6. Se conservan las rutas rápidas para pestañas y botones por nombre. Para pedir una tarea al motor completo, usa el prefijo `/pc` o el campo **Ejecutar objetivo con OpenSky**. La voz sigue a cargo de Aylin. No se abre una segunda sesión de escucha de forma automática.
+
+### Discord por texto
+
+Los privados y las menciones funcionan como en 1.5. Para participar sin mención en un canal de servidor:
+
+1. En [Discord Developer Portal](https://discord.com/developers/applications), abre la aplicación del bot y activa **Bot → Privileged Gateway Intents → Message Content Intent**. Si Discord requiere aprobación, solicítala o conserva el modo de menciones.
+2. En **Módulos → Discord**, activa **Participación espontánea**, guarda, desconecta y conecta el bot. Elige el canal de texto y pulsa **Activar en este canal**. La elección dura la sesión. El bot necesita ver y enviar mensajes allí.
+3. Cada amigo escribe **@Aylin participar**. En el canal elegido Aylin puede responder sin mención a esos participantes. Evalúa preguntas, bromas y conversación grupal, puede decidir quedarse callada y espera al menos 90 segundos entre intentos espontáneos. No envía mensajes de fondo sin actividad. **@Aylin silencio** cancela la intervención y retira el permiso de esa persona. El botón de detener participación vacía el contexto grupal.
+4. **@Aylin personalizar** activa por persona y canal el recuerdo local de ritmo, familiaridad y tono. Aprende con frases como «sin bromas», «puedes bromear» y «habla normal». Con **@Aylin recuerda broma: campeón del sofá** guarda una expresión explícita. También admite **preferencia** y **plan**. En privado omite la mención. No incluyas información confidencial. Los datos agregados y notas caducan tras 30 días de inactividad o desde la última actualización de la nota. **@Aylin olvida** borra el perfil, notas y contexto de esa persona en ese canal. El historial de Discord permanece.
+5. Si una respuesta reproduce una anterior, el chat de Discord intenta reformular una vez y puede omitir la respuesta. El chat local en streaming también comprueba repeticiones de respuestas recientes en conversaciones sencillas. Los filtros pueden descartar respuestas legítimas. Pide expresamente «repite» si lo necesitas.
+
+Las pruebas automatizadas usan transportes, audio y procesos simulados. Comprueba las operaciones reales en el equipo de destino antes de confiar tareas a OpenSky.
 
 ## 1.5 · Discord por texto y control del navegador
 

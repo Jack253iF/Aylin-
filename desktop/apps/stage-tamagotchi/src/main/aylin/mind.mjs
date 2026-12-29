@@ -31,7 +31,7 @@ export const defaults = {
   nombre: 'Aylin', edad:24,
   estiloVivo:true, chatInformal:true, muestras:'Tú: oe / Aylin: dimeee\nTú: iba a dormir temprano y ya son las 3 / Aylin: ah bueno, temprano en la mañana sí es',
   vozWindows:false,
-  ensayos:true, ausente:true, taller: true, corteVoz: 0, carácter: character, bromasDiscord: false, iniciativaDiscord: false, ideasPrivadas: true,
+  textoLibreDiscord:false, ensayos:true, ausente:true, taller: true, corteVoz: 0, carácter: character, bromasDiscord: false, iniciativaDiscord: false, ideasPrivadas: true,
   iniciativaLibre: false, visionInicio: false, vozQwen:false, vozNatural: false,
   franqueza: 72, ocurrencias: 48, brevedad: 70,
   leerVoz: false, locutor: 0, velocidad: 103,

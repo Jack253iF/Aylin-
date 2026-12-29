@@ -40,3 +40,33 @@ export class PublicNotes {
   }
   close(){this.db.close()}
 }
+
+// Explicitly enabled, per-channel aggregates. Never store transcripts here.
+export class FriendProfiles {
+  constructor(db){
+    this.db=db
+    db.exec('CREATE TABLE IF NOT EXISTS friends(scope TEXT PRIMARY KEY,expires INTEGER,data TEXT)')
+  }
+  read(scope,now=Date.now()){
+    this.db.prepare('DELETE FROM friends WHERE expires<=?').run(now)
+    const row=this.db.prepare('SELECT data FROM friends WHERE scope=?').get(scope)
+    return row?JSON.parse(row.data):null
+  }
+  update(scope,text='',enable=false,now=Date.now()){
+    let f=this.read(scope,now)
+    if(!f&&!enable)return null
+    f??={turns:0,play:0,brief:0,style:'natural'}
+    if(text){
+      f.turns=Math.min(999,f.turns+1)
+      f.play=Math.min(10,Math.max(0,f.play+(/jaja|xd\b|🤣|😂|bromea/i.test(text)?2:-.2)))
+      f.brief=Math.max(-6,Math.min(6,f.brief+(text.length<48?1:-1)))
+      if(/sin bromas|habla en serio|no bromees/i.test(text))f.style='serio'
+      else if(/puedes bromear|hazme reír/i.test(text))f.style='juguetón'
+      else if(/habla normal/i.test(text))f.style='natural'
+    }
+    this.db.prepare('INSERT OR REPLACE INTO friends VALUES(?,?,?)').run(scope,now+30*86400000,JSON.stringify(f))
+    this.db.exec('DELETE FROM friends WHERE scope IN (SELECT scope FROM friends ORDER BY expires DESC LIMIT -1 OFFSET 500)')
+    return f
+  }
+  forget(scope){this.db.prepare('DELETE FROM friends WHERE scope=?').run(scope)}
+}

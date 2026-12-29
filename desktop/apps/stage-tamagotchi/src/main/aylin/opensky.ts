@@ -160,10 +160,10 @@ export function openSky(root:string,confirm:(message:string,detail:string)=>Prom
     }
     return 'No encontré el navegador solicitado en las ubicaciones habituales de Windows.'
   }
-  async function run(goal:string,signal:AbortSignal,think?:(prompt:string,signal:AbortSignal)=>Promise<{index:unknown}>,selected=true):Promise<string>{
+  async function run(goal:string,signal:AbortSignal,think?:(prompt:string,signal:AbortSignal)=>Promise<{index:unknown}>,selected=true,helper?:string):Promise<string>{
     const tab=goal.match(/^\/tabs ([1-5]) (navegador|chrome|edge|firefox)$/)
-    if(tab)return tabs(Number(tab[1]),tab[2],signal,selected?(await installed().catch(()=>null))?.exe:undefined)
-    const {exe}=await installed().catch(()=>{throw Error('Instala OpenSky en Control del PC.')})
+    if(tab)return tabs(Number(tab[1]),tab[2],signal,selected?(helper||(await installed().catch(()=>null))?.exe):undefined)
+    const {exe}=helper?{exe:helper}:await installed().catch(()=>{throw Error('Instala OpenSky en Control del PC.')})
     signal.throwIfAborted()
     const objective=goal.startsWith('/pc ')?goal.slice(4):''
     if(!goal||objective){
@@ -176,7 +176,7 @@ export function openSky(root:string,confirm:(message:string,detail:string)=>Prom
       const done:string[]=[]
       for(const step of steps){
         signal.throwIfAborted()
-        const result:string=await run(step,signal,think)
+        const result:string=await run(step,signal,think,selected,helper)
         if(!result.startsWith('Botón pulsado'))return 'Pasos enviados: '+done.length+'. '+result
         done.push(step)
         await new Promise(r=>setTimeout(r,550))

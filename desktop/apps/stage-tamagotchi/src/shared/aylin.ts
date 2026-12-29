@@ -8,6 +8,7 @@ export interface AylinConfig {
   corteVoz: number
   carácter: Record<string,number>
   bromasDiscord: boolean
+  textoLibreDiscord:boolean
   iniciativaDiscord: boolean
   ideasPrivadas: boolean
   iniciativaLibre: boolean
@@ -94,6 +95,8 @@ export const aylinRemember = defineInvokeEventa<AylinState, { kind: 'recuerdo' |
 export interface SocialState {
   status: string
   textStatus?:string
+  textChannel?:string
+  textChannels?:{id:string,name:string}[]
   transcript?:string
   voiceStatus?:string
   joined: boolean
@@ -102,7 +105,7 @@ export interface SocialState {
   channels: { id: string, name: string }[]
 }
 export const social = defineInvokeEventa<SocialState, {
-  op: 'login' | 'invite' | 'setup' | 'watch' | 'join' | 'leave' | 'off' | 'state' | 'test' | 'read' | 'interrupt'
+  op: 'textChannel' | 'login' | 'invite' | 'setup' | 'watch' | 'join' | 'leave' | 'off' | 'state' | 'test' | 'read' | 'interrupt'
   token?: string
   channel?: string
   mode?: 'ask' | 'auto' | 'manual'

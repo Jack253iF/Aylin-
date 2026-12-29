@@ -186,6 +186,15 @@ function preset(playful: boolean) {
   Object.assign(c.carácter, playful ? { timidez: 12, orgullo: 68, rebeldía: 82, picardía: 90, imaginación: 85, sarcasmo: 68 } : { timidez: 65, orgullo: 32, rebeldía: 20, picardía: 32, imaginación: 64, sarcasmo: 15 })
   Object.assign(c.rasgos, playful ? { humor: 85, iniciativa: 74, escepticismo: 65 } : { humor: 38, iniciativa: 36, escepticismo: 55 })
 }
+const socialRoom=ref('')
+async function selectRoom(id:string){
+  try{discord.value=await invoke({op:'textChannel',channel:id});socialRoom.value=discord.value.textChannel||''}
+  catch(e){alert.value=String(e)}
+}
+async function desktopTask(){
+  result.value='Cambia a la aplicación de destino y revisa la autorización.'
+  try{result.value=await observe({op:'control',goal:'/pc '+goal.value.trim()})}catch(e){result.value=String(e)}
+}
 const driver=useElectronEventaInvoke(skyDriver)
 const skyStatus=ref(''), installing=ref(false)
 async function setDriver(enabled:boolean){
@@ -195,7 +204,8 @@ async function manageSky(op:'status'|'install'|'update'){
   if(installing.value)return
   installing.value=true
   try{
-    skyStatus.value=await driver(op)
+    const timer=op==='status'?undefined:setInterval(()=>{void driver('status').then(s=>{if(installing.value)skyStatus.value=s}).catch(()=>{})},2500)
+    try{skyStatus.value=await driver(op)}finally{clearInterval(timer)}
     if(op!=='status'&&skyStatus.value.startsWith('Instalado'))await setDriver(true)
   }catch(e){skyStatus.value=String(e)}
   finally{installing.value=false}
@@ -290,7 +300,7 @@ onMounted(async () => { await refresh(); await loadPanel() })
         <h3>Control del PC · Windows</h3>
         <AgencyControls />
         <p class="text-sm">Activa el PC arriba. Instalar un motor no concede permiso para ejecutar acciones.</p>
-        <label>Motor de botones
+        <label>Motor de escritorio
           <select :value="state.config.openSky?'sky':'native'" @change="setDriver(($event.target as HTMLSelectElement).value==='sky')">
             <option value="native">Windows incluido</option>
             <option value="sky">OpenSky</option>
@@ -298,12 +308,15 @@ onMounted(async () => { await refresh(); await loadPanel() })
         </label>
         <section class="flex flex-col gap-2 rounded-xl bg-neutral-500/5 p-4">
           <strong>OpenSky · {{ state.config.openSky?'Seleccionado':'Disponible' }}</strong>
-          <p role="status">{{ installing ? 'Comprobando OpenSky…' : skyStatus }}</p>
+          <p role="status">{{ skyStatus || 'Comprobando OpenSky…' }}</p>
           <div class="flex flex-wrap gap-2">
-            <Button label="Instalar o restaurar OpenSky" :disabled="installing" @click="manageSky('install')" />
+            <Button label="Instalar o restaurar OpenSky Desktop" :disabled="installing" @click="manageSky('install')" />
             <Button label="Buscar actualización en GitHub" :disabled="installing" @click="manageSky('update')" />
           </div>
-          <p>Prueba «en esta ventana, borra el último dígito». Ollama propone un botón y OpenSky lo pulsa si confirmas. También puedes encadenar hasta cuatro nombres con →.</p>
+          <p>OpenSky Desktop usa el modelo local {{ state.config.modelo }}. Para interpretar la pantalla elige un modelo visual. Autoriza cada tarea y vigila la barra de OpenSky.</p>
+          <input v-model="goal" class="rounded-lg bg-neutral-500/10 p-2" maxlength="400" placeholder="Abre el Bloc de notas y escribe Hola">
+          <Button label="Ejecutar objetivo con OpenSky" :disabled="!state.config.openSky||!goal.trim()||installing" @click="desktopTask" />
+          <small>En el chat escribe /pc seguido del objetivo. Detener revoca el control.</small>
         </section>
         <section class="flex flex-col gap-2 rounded-xl bg-neutral-500/5 p-4">
           <strong>Prueba rápida · Navegador</strong>
@@ -326,6 +339,9 @@ onMounted(async () => { await refresh(); await loadPanel() })
         <summary class="cursor-pointer font-semibold">Discord · {{ discord?.status || 'Sin conexión' }}</summary>
         <p>Mensajes privados sin llamada y menciones en canales de texto. Usa «olvida» para borrar el contexto de esta conversación.</p>
         <p role="status">{{ discord?.textStatus }}</p>
+        <label><input v-model="state.config.textoLibreDiscord" type="checkbox"> Participación espontánea en un canal de texto</label>
+        <p v-if="state.config.textoLibreDiscord">Activa Message Content Intent en Discord Developer Portal → Bot. Guarda y reconecta. Cada amigo puede escribir @Aylin participar o @Aylin silencio.</p>
+        <Button label="Guardar ajustes de Discord" @click="save" />
         <p class="text-sm">Invita al bot a un servidor compartido con tu amigo. Desde la lista de miembros, abre Aylin → Mensaje. Si Discord lo impide, revisa la privacidad del servidor o prueba @Aylin hola en el canal.</p>
         <div class="mt-3 flex flex-col gap-3">
           <p>Usa un bot propio. El audio de la llamada pasa por Discord. Tus recuerdos privados quedan fuera de la conversación.</p>
@@ -335,7 +351,15 @@ onMounted(async () => { await refresh(); await loadPanel() })
           <Button label="2 · Conectar bot" :disabled="waiting || !botToken" @click="action('login')" />
           <template v-if="discord?.bot">
             <Button label="3 · Invitar al servidor" @click="action('invite')" />
-            <Button label="Actualizar canales y estado" @click="action('state')" />
+            <section v-if="discord.textChannels?.length" class="flex flex-col gap-2">
+              <select v-model="socialRoom" class="rounded-lg bg-neutral-500/10 p-2">
+                <option value="">Elige un canal para esta sesión</option>
+                <option v-for="ch in discord.textChannels" :key="ch.id" :value="ch.id">{{ ch.name }}</option>
+              </select>
+              <Button label="Activar en este canal" :disabled="!socialRoom" @click="selectRoom(socialRoom)" />
+              <Button v-if="discord.textChannel" label="Detener participación espontánea" @click="selectRoom('')" />
+            </section>
+            <Button label="Actualizar canales y estado"  @click="action('state')" />
             <details>
               <summary>Llamadas y permisos de voz</summary>
         <label class="block"><input v-model="state.config.bromasDiscord" type="checkbox"> Réplica juguetona ocasional al pedir silencio</label>
