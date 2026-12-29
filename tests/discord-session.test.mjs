@@ -10,7 +10,7 @@ import { createInterface } from 'node:readline'
 // Run the real bridge in an isolated subprocess. Substitute transport and audio only.
 test('offline Discord session handles consent, free mode, interruptions and removal', {timeout:15000}, async()=>{
   const dir=mkdtempSync(join(tmpdir(),'aylin-bot-'))
-  for(const file of ['bridge.mjs','policy.mjs','social-memory.mjs'])
+  for(const file of ['bridge.mjs','discord-text.mjs','policy.mjs','social-memory.mjs'])
     copyFileSync(new URL('../companion/'+file,import.meta.url),join(dir,file))
   const harness=`
 import { EventEmitter } from 'node:events'
@@ -57,12 +57,14 @@ globalThis.fetch=async (url,init)=>{
 }
 const sources={
   'opusscript':'export default class Opus {static Application={VOIP:1}; decode(){return Buffer.alloc(3840)} delete(){} }',
-  'discord.js':'export const Client=globalThis.Client, GatewayIntentBits={}',
+  'discord.js':'export const Client=globalThis.Client, GatewayIntentBits={}, Partials={Channel:1}',
   '@discordjs/voice':'export const { EndBehaviorType,VoiceConnectionStatus,StreamType,joinVoiceChannel,entersState,createAudioPlayer,createAudioResource }=globalThis.fakeVoice',
   'node:child_process':'export const spawn=globalThis.worker'
 }
 registerHooks({resolve(name,ctx,next){if(Object.hasOwn(sources,name))return {shortCircuit:true,url:'data:text/javascript,'+encodeURIComponent(sources[name])};return next(name,ctx)}})
-process.stdin.on('data',line=>{const q=JSON.parse(line);if(q.utterance){utterance=q.utterance;recording=true;speaker.emit('start','456')}else if(q.simulate)globalThis.bot.emit('messageCreate',message(q.simulate))})
+process.stdin.on('data',line=>{const q=JSON.parse(line);if(q.utterance){utterance=q.utterance;recording=true;speaker.emit('start','456')}else if(q.dm)globalThis.bot.emit('messageCreate',{...message(q.dm),channelId:'dm',id:'dm1',mentions:{users:new Set()},channel:{type:1,sendTyping:async()=>{}}})
+else if(q.guild)globalThis.bot.emit('messageCreate',{...message(q.guild),channelId:'text',id:'m1',guildId:'123',channel:{type:0,sendTyping:async()=>{}}})
+else if(q.simulate)globalThis.bot.emit('messageCreate',message(q.simulate))})
 await import('./bridge.mjs')
 `
   writeFileSync(join(dir,'run.mjs'),harness)
@@ -79,13 +81,15 @@ await import('./bridge.mjs')
       const packet=JSON.parse(line.value)
       assert.equal(packet.error,undefined)
       if(packet.reply)reply=packet.reply
-      if(!q.simulate&&!q.utterance)return packet.result
+      if(!q.dm&&!q.guild&&!q.simulate&&!q.utterance)return packet.result
     }
     return reply
   }
   try {
     const login=await ask({op:'login',token:'fake',settings:{libre:true,velocidad:100,modelo:'local',rasgos:{humor:50}}})
     assert.equal(login.bot,'789')
+    assert.equal(await ask({op:'state',dm:'Hola'}),'sin memoria')
+    assert.equal(await ask({op:'state',guild:'<@789> Hola'}),'sin memoria')
     assert.equal((await ask({op:'join',channel:'234'})).joined,true)
     assert.match(await ask({op:'state',simulate:'libre'}),/libre activa/)
     assert.equal(await ask({op:'state',utterance:'Aylin, cuéntame algo'}),'¿Quieres que siga?')

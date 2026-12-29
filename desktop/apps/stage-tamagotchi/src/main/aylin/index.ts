@@ -76,7 +76,7 @@ export async function startAylinLocal() {
   let blocked:()=>boolean=()=>true
   let cancel:()=>void=()=>{}
   const jobs=setupAgency(mind,nativeFetch,shell,safeStorage,()=>cancel(),()=>blocked())
-  const cancelPresence = setupPresence(mind, social.say, social.connected, (goal,signal)=>sky.run(goal,signal,jobs.think),jobs)
+  const cancelPresence = setupPresence(mind, social.say, social.connected, (goal,signal)=>sky.run(goal,signal,jobs.think,mind.c.openSky),{...jobs,textOnly:social.textOnly})
   cancel=cancelPresence
   blocked=cancelPresence.blocked
   app.once('before-quit',jobs.close)

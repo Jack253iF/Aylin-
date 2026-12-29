@@ -82,7 +82,7 @@ if ((-not (Test-Path -LiteralPath $bank)) -or
 $moduleDir = Join-Path $install 'companion'
 New-Item -ItemType Directory -Force -Path $moduleDir | Out-Null
 $backup = Join-Path $moduleDir ('respaldo-' + (Get-Date -Format 'yyyyMMdd-HHmmss-fff'))
-foreach ($file in @('bridge.mjs','social-memory.mjs','policy.mjs','package.json','package-lock.json','voice.py','qwen_worker.py','controls.ps1','install.py')) {
+foreach ($file in @('bridge.mjs','discord-text.mjs','social-memory.mjs','policy.mjs','package.json','package-lock.json','voice.py','qwen_worker.py','controls.ps1','install.py')) {
   $old = Join-Path $moduleDir $file
   if ((Test-Path -LiteralPath $old) -and ((Get-FileHash -LiteralPath $old).Hash -ne (Get-FileHash -LiteralPath (Join-Path $root "companion\$file")).Hash)) {
     New-Item -ItemType Directory -Force -Path $backup | Out-Null

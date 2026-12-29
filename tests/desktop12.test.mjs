@@ -44,8 +44,9 @@ test('screen and Windows requests through the real local proxy, simulated native
   const m=new Mind()
   const spoken=[]
   let discord=false,vision=true,last
+  let textOnly=false
   let pc=true
-  const local=runtime.setupPresence(m,()=>assert.fail('duplicate speech'),()=>discord,async goal=>'OpenSky '+goal,{pc:()=>pc,stop(){},busy:()=>false})
+  const local=runtime.setupPresence(m,()=>assert.fail('duplicate speech'),()=>discord,async goal=>'OpenSky '+goal,{pc:()=>pc,textOnly:()=>textOnly,stop(){},busy:()=>false})
   const server=studio(m,'abc',undefined,()=>async line=>spoken.push(line),undefined,undefined,local.desktop).listen(0,'127.0.0.1')
   await once(server,'listening')
   t.after(()=>{server.close();m.db.close()})
@@ -98,5 +99,8 @@ test('screen and Windows requests through the real local proxy, simulated native
   pc=true
   discord=true
   assert.match(await ask('pulsa el botón B'),/privacidad/)
+  textOnly=true
+  assert.equal(await ask('Usa la computadora y abre pestañas'),'OpenSky /tabs 2 navegador')
+  assert.match(await ask('Mira mi pantalla'),/privacidad/)
   assert.equal(m.state().events.length,0)
 })

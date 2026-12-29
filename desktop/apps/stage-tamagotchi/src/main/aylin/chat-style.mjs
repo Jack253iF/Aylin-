@@ -21,6 +21,8 @@ export function chatStyle(text,history=[],serious=false,casual=true){
   else if(/\b(elige|prefieres|opinas|dame la razon|te gusta|estas de acuerdo)\b/.test(s))
     cues.push('Mójate con una preferencia concreta y mantenla si nada ha cambiado.')
   else if(s.length<16)cues.push('Una reacción de pocas palabras puede bastar.')
+  const starts=replies.map(r=>r.toLowerCase().split(/\s+/).slice(0,3).join(' ')).filter(x=>x.length>6)
+  if(starts.length>new Set(starts).size)cues.push('Ya repetiste el arranque. Cambia la estructura y usa el detalle nuevo, sin volver a contar lo anterior.')
   if(/[?？]$/.test(last)||replies.filter(x=>x.includes('?')).length>=2)
     cues.push('Ya preguntaste antes. Esta vez termina sin pregunta.')
   if(replies.some(x=>/j[ajs]{2,}|\bxd\b|\p{Extended_Pictographic}/iu.test(x)))

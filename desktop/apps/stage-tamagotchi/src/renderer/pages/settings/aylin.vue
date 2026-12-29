@@ -63,6 +63,10 @@ async function workshop(clear=false) {
 const visualQuestion = ref('')
 const goal = ref('')
 const result = ref('')
+async function testTab(){
+  result.value='Cambia al navegador en cuatro segundos o espera la confirmación.'
+  try{result.value=await observe({op:'control',goal:'/tabs 1 navegador'})}catch(e){result.value=String(e)}
+}
 async function sense(op: 'look' | 'reflect' | 'point' | 'control' | 'inspect' | 'pause' | 'status') {
   result.value = op === 'look' || op === 'point' || op === 'control' || op === 'inspect' ? 'Cambia a la ventana que quieres mostrar en 4 segundos.' : 'Un momento…'
   try { result.value = await observe({ op, goal: op === 'look' ? visualQuestion.value : op === "inspect"  ? "" : goal.value }) }
@@ -285,22 +289,33 @@ onMounted(async () => { await refresh(); await loadPanel() })
       <template v-else-if="panel==='pc'">
         <h3>Control del PC · Windows</h3>
         <AgencyControls />
+        <p class="text-sm">Activa el PC arriba. Instalar un motor no concede permiso para ejecutar acciones.</p>
         <label>Motor de botones
           <select :value="state.config.openSky?'sky':'native'" @change="setDriver(($event.target as HTMLSelectElement).value==='sky')">
             <option value="native">Windows incluido</option>
             <option value="sky">OpenSky</option>
           </select>
         </label>
-        <p>OpenSky lee controles y pulsa un botón por nombre exacto. Se instala desde saadkamal/opensky y se activa al instalar. Las actualizaciones compatibles se consultan solo al pulsar el botón.</p>
-        <Button label="Instalar o restaurar OpenSky" :disabled="installing" @click="manageSky('install')" />
-        <Button label="Buscar actualización en GitHub" :disabled="installing" @click="manageSky('update')" />
-        <p role="status">{{ installing ? 'Comprobando OpenSky…' : skyStatus }}</p>
-        <p v-if="state.config.openSky">Prueba «en esta ventana, borra el último dígito». Tu modelo de Ollama elige un botón y OpenSky lo ejecuta si confirmas.</p>
+        <section class="flex flex-col gap-2 rounded-xl bg-neutral-500/5 p-4">
+          <strong>OpenSky · {{ state.config.openSky?'Seleccionado':'Disponible' }}</strong>
+          <p role="status">{{ installing ? 'Comprobando OpenSky…' : skyStatus }}</p>
+          <div class="flex flex-wrap gap-2">
+            <Button label="Instalar o restaurar OpenSky" :disabled="installing" @click="manageSky('install')" />
+            <Button label="Buscar actualización en GitHub" :disabled="installing" @click="manageSky('update')" />
+          </div>
+          <p>Prueba «en esta ventana, borra el último dígito». Ollama propone un botón y OpenSky lo pulsa si confirmas. También puedes encadenar hasta cuatro nombres con →.</p>
+        </section>
+        <section class="flex flex-col gap-2 rounded-xl bg-neutral-500/5 p-4">
+          <strong>Prueba rápida · Navegador</strong>
+          <p>Di «usa la computadora y abre dos pestañas». Para una pestaña, OpenSky busca el botón visible. Windows puede abrir Chrome, Edge o Firefox directamente.</p>
+          <Button label="Probar una pestaña en blanco" @click="testTab" />
+          <p v-if="result" role="status" class="whitespace-pre-line">{{ result }}</p>
+        </section>
         <p>Di «lista los controles», «pulsa el botón Guardar» o «señala el botón Guardar». Las acciones requieren confirmación. Para señalar desde este panel activa Visión.</p>
-        <Button label="Windows · Enumerar controles visibles en 4 s" @click="sense('inspect')" />
+        <Button label="Enumerar controles visibles en 4 s" @click="sense('inspect')" />
         <input v-model="goal" placeholder="Elemento que quieres señalar, por ejemplo la lupa" class="rounded-lg bg-neutral-500/10 p-2">
-        <Button label="Windows · Activar por nombre exacto en 4 s" :disabled="!goal.trim()" @click="sense('control')" />
-        <p v-if="!state.config.openSky">Escribe un control o hasta cuatro separados por →. Cambia a la ventana destino. Cada paso pide permiso y la secuencia se detiene si no se puede verificar. Comprueba la aplicación y la acción antes de aceptar.</p>
+        <Button label="Activar por nombre exacto en 4 s" :disabled="!goal.trim()" @click="sense('control')" />
+        <p>Escribe un control o hasta cuatro separados por →. Cambia a la ventana destino. Cada paso pide permiso y la secuencia se detiene si no se puede verificar. Comprueba la aplicación y la acción antes de aceptar.</p>
         <p>Señalar usa Visión y el cursor de Windows, independientemente del motor de botones.</p>
         <Button label="Señalar en 4 segundos y consultar antes del clic" :disabled="!goal.trim()" @click="sense('point')" />
         <Button label="Abrir controles avanzados del PC" @click="router.push('/settings/modules/mcp')" />
@@ -309,10 +324,9 @@ onMounted(async () => { await refresh(); await loadPanel() })
       <template v-else-if="panel==='discord'">
       <details open class="rounded-xl bg-neutral-500/5 p-4">
         <summary class="cursor-pointer font-semibold">Discord · {{ discord?.status || 'Sin conexión' }}</summary>
-        <label class="block"><input v-model="state.config.bromasDiscord" type="checkbox"> Réplica juguetona ocasional al pedir silencio</label>
-        <label class="block"><input v-model="state.config.iniciativaDiscord" type="checkbox"> Permitir charla libre con participantes que la soliciten</label>
-        <p>Guarda antes de conectar. Cada participante puede usar @Aylin libre para conversar sin decir su nombre. @Aylin silencio absoluto corta la voz sin réplica. @Aylin parar retira la escucha.</p>
-        <Button label="Guardar opciones" @click="save" />
+        <p>Mensajes privados sin llamada y menciones en canales de texto. Usa «olvida» para borrar el contexto de esta conversación.</p>
+        <p role="status">{{ discord?.textStatus }}</p>
+        <p class="text-sm">Invita al bot a un servidor compartido con tu amigo. Desde la lista de miembros, abre Aylin → Mensaje. Si Discord lo impide, revisa la privacidad del servidor o prueba @Aylin hola en el canal.</p>
         <div class="mt-3 flex flex-col gap-3">
           <p>Usa un bot propio. El audio de la llamada pasa por Discord. Tus recuerdos privados quedan fuera de la conversación.</p>
           <Button label="1 · Abrir portal de Discord" @click="action('setup')" />
@@ -322,6 +336,12 @@ onMounted(async () => { await refresh(); await loadPanel() })
           <template v-if="discord?.bot">
             <Button label="3 · Invitar al servidor" @click="action('invite')" />
             <Button label="Actualizar canales y estado" @click="action('state')" />
+            <details>
+              <summary>Llamadas y permisos de voz</summary>
+        <label class="block"><input v-model="state.config.bromasDiscord" type="checkbox"> Réplica juguetona ocasional al pedir silencio</label>
+        <label class="block"><input v-model="state.config.iniciativaDiscord" type="checkbox"> Permitir charla libre con participantes que la soliciten</label>
+        <p>Guarda antes de conectar. Cada participante puede usar @Aylin libre para conversar sin decir su nombre. @Aylin silencio absoluto corta la voz sin réplica. @Aylin parar retira la escucha.</p>
+        <Button label="Guardar opciones" @click="save" />
             <label>¿A qué canal me sumo?</label>
             <select v-model="channel" class="rounded-lg bg-neutral-500/10 p-2">
               <option v-for="ch in discord.channels" :key="ch.id" :value="ch.id">{{ ch.name }}</option>
@@ -335,6 +355,7 @@ onMounted(async () => { await refresh(); await loadPanel() })
             <Button :disabled="waiting || !channel" label="Entrar ahora" @click="action('join')" />
             <p class="text-sm">En el chat de voz, cada participante puede mencionar al bot con «@Aylin escuchar», decir «Aylin» al preguntar y usar «@Aylin parar» para retirarse. «@Aylin silencio» corta el audio actual. También puedes decir «Aylin, silencio» si activaste la escucha.</p>
             <Button label="Salir y cancelar entradas" @click="action('leave')" />
+            </details>
             <Button label="Desconectar bot" @click="action('off')" />
           </template>
         </div>

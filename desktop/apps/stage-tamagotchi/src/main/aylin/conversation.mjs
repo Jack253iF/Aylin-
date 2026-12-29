@@ -61,15 +61,20 @@ export function errorText(raw){
 export const overflow=s=>/context length|context window|prompt (?:is )?too long|too many tokens|exceed.*context/i.test(s)
 
 // Only completed literal sentences are queued. Never send reasoning or tool calls to speech.
-export function reader(say) {
+export function reader(say,guard=false) {
   let line='',reply='',pending='',ended=false
+  let stopped=false
+  function looped(){
+    return /(.{18,180}?)(?:\s*\1){2,}\s*$/iu.test(reply.slice(-650))&&!reply.includes('<think>')&&!reply.includes('```')
+  }
   function accept(data){
-    if(ended||!data||data==='[DONE]')return
+    if(stopped||ended||!data||data==='[DONE]')return
     let choice
     try{choice=JSON.parse(data).choices?.[0]}catch{return}
     const text=choice?.delta?.content??choice?.message?.content
     if(typeof text!=='string'||reply.length>=100000)return
     reply+=text
+    if(guard&&looped()){stopped=true;return}
     if(!say)return
     pending+=text
     if(pending.includes('<|'))return
@@ -78,6 +83,8 @@ export function reader(say) {
     pending=rest
   }
   return {
+    looped,
+    get stopped(){return stopped},
     feed(chunk){
       line+=chunk
       const lines=line.split('\n')
@@ -91,6 +98,7 @@ export function reader(say) {
         ended=true
         if(say)for(const part of splitSpeech(pending.replace(/<\|[\s\S]*?(?:\|>|$)/g,''),true).pieces)say(part)
       }
+      if(stopped)return ''
       return reply.replace(/<think>[\s\S]*?(<\/think>|$)/gi,'').replace(/<\|.*?\|>/gs,'').trim()
     }
   }

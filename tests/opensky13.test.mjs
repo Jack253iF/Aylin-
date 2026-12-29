@@ -56,7 +56,7 @@ rl.on('line',line=>{
     await writeFile(exe,code,{mode:0o700})
     await writeFile(join(root,'current.json'),JSON.stringify({folder,release:bundled,hash:createHash('sha256').update(code).digest('hex')}))
   }
-  const signal=AbortSignal.timeout(10000)
+  const signal=AbortSignal.timeout(30000)
   await install(false)
   const sky=openSky(root,async()=>true)
   assert.match(await sky.run('',signal),/Guardar/)
@@ -67,6 +67,12 @@ rl.on('line',line=>{
     return {index:0}
   }),/pulsado/)
   assert.match(await sky.run('/pc otro objetivo',signal,async()=>({index:90})),/inequívoco/)
+  assert.match(await sky.run('Guardar → Guardar',signal),/Botones pulsados/)
+  assert.match(await sky.run('Guardar → Guardar → Guardar → Guardar → Guardar',signal),/cuatro/)
+  button.name='Nueva pestaña'
+  await install(false)
+  assert.match(await sky.run('/tabs 1 navegador',signal),/OpenSky pulsó/)
+  button.name='Guardar'
   await install(true)
   await assert.rejects(sky.run('Guardar',signal),/cancelada/)
   await writeFile(exe,'corrupt')

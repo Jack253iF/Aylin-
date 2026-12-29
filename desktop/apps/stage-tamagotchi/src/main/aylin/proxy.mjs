@@ -201,12 +201,18 @@ export function studio(m, key, backend = 'http://127.0.0.1:11434', beginVoice, h
       if(controller.signal.aborted)return
       const say=last.role==='user'&&(m.c.leerVoz||talk)&&!body.response_format?beginVoice?.(talk):undefined
       let spoken
-      const output=reader(say?piece=>{spoken=say(piece)}:undefined)
+      const guard=body.stream&&!body.tools?.length&&!body.response_format&&!/repite|repetir|repetici[oó]n/i.test(text)
+      const output=reader(say?piece=>{spoken=say(piece)}:undefined,guard)
       let raw=''
       for await(const chunk of r.body){
         const data=decoder.decode(chunk,{stream:true})
         if(body.stream)output.feed(data)
         else if(raw.length<200000)raw+=data
+        if(output.stopped){
+          res.write(chunk)
+          res.write('\n\ndata: [DONE]\n\n')
+          break
+        }
         if(!res.write(chunk))await once(res,'drain',{signal:controller.signal})
       }
       const reply=output.finish(body.stream?undefined:raw+decoder.decode())

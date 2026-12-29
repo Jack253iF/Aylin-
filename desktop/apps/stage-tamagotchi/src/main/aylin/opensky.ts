@@ -1,5 +1,6 @@
 import { execFile, spawn } from 'node:child_process'
 import { createHash } from 'node:crypto'
+import { existsSync } from 'node:fs'
 import { mkdir, mkdtemp, readFile, rename, writeFile } from 'node:fs/promises'
 import { get } from 'node:https'
 import { join } from 'node:path'
@@ -128,13 +129,59 @@ export function openSky(root:string,confirm:(message:string,detail:string)=>Prom
       return 'Instalado · '+release.commit.slice(0,8)
     }finally{installing=false}
   }
-  async function run(goal:string,signal:AbortSignal,think?:(prompt:string,signal:AbortSignal)=>Promise<{index:unknown}>){
+  // Launch only a known browser binary with fixed arguments. No shell or model-supplied URL.
+  async function tabs(count:number,name:string,signal:AbortSignal,exe?:string){
+    if(exe&&count===1&&name==='navegador'){
+      const view=await query(exe,signal).catch(()=>null)
+      signal.throwIfAborted()
+      const matches=view?.controls.filter(c=>c.role==='button'&&/^(nueva pestaña|new tab)(?: \(Ctrl\+T\))?$/iu.test(c.name))
+      if(view&&!view.truncated&&matches?.length===1){
+        const button=matches[0]
+        if(!await confirm('¿Abrir una pestaña con OpenSky?',button.name+' · confirma solo si estás en el navegador.'))return 'Cancelado.'
+        await new Promise(r=>setTimeout(r,500))
+        await query(exe,signal,{window:view.window,button})
+        return 'OpenSky pulsó el botón de nueva pestaña.'
+      }
+    }
+    const roots=[process.env.ProgramW6432,process.env.ProgramFiles,process.env['ProgramFiles(x86)'],process.env.LOCALAPPDATA]
+    const paths:Record<string,string>={chrome:'Google/Chrome/Application/chrome.exe',edge:'Microsoft/Edge/Application/msedge.exe',firefox:'Mozilla Firefox/firefox.exe'}
+    for(const browser of name==='navegador'?Object.keys(paths):[name]){
+      const path=roots.map(root=>root&&join(root,paths[browser])).find(p=>p&&existsSync(p))
+      if(!path)continue
+      if(!await confirm('¿Abrir '+count+' pestaña(s) en '+browser+'?', 'Inicio directo de Windows · páginas en blanco. '+path))return 'Cancelado.'
+      signal.throwIfAborted()
+      const args=Array.from({length:count},()=>browser==='firefox'?['-new-tab','about:blank']:['about:blank']).flat()
+      await new Promise<void>((resolve,reject)=>{
+        const child=spawn(path,args,{detached:true,stdio:'ignore',shell:false})
+        child.once('error',reject)
+        child.once('spawn',()=>{child.unref();resolve()})
+      })
+      return 'Envié a '+browser+' la solicitud de abrir '+count+' pestaña(s). Comprueba el navegador.'
+    }
+    return 'No encontré el navegador solicitado en las ubicaciones habituales de Windows.'
+  }
+  async function run(goal:string,signal:AbortSignal,think?:(prompt:string,signal:AbortSignal)=>Promise<{index:unknown}>,selected=true):Promise<string>{
+    const tab=goal.match(/^\/tabs ([1-5]) (navegador|chrome|edge|firefox)$/)
+    if(tab)return tabs(Number(tab[1]),tab[2],signal,selected?(await installed().catch(()=>null))?.exe:undefined)
     const {exe}=await installed().catch(()=>{throw Error('Instala OpenSky en Control del PC.')})
     signal.throwIfAborted()
     const objective=goal.startsWith('/pc ')?goal.slice(4):''
     if(!goal||objective){
       if(!await confirm('¿Leer los controles de la ventana activa?', objective?'Ollama local elegirá un botón para «'+objective+'». Cada pulsación requiere tu autorización.':'Sus nombres aparecerán en el chat y podrían leerse en voz alta.'))return 'Cancelado.'
       await new Promise(resolve=>setTimeout(resolve,500))
+    }
+    const steps=goal.split('→').map(x=>x.trim())
+    if(steps.length>1){
+      if(steps.length>4||steps.some(s=>!s||s.startsWith('/')))return 'Usa de dos a cuatro nombres de botones.'
+      const done:string[]=[]
+      for(const step of steps){
+        signal.throwIfAborted()
+        const result:string=await run(step,signal,think)
+        if(!result.startsWith('Botón pulsado'))return 'Pasos enviados: '+done.length+'. '+result
+        done.push(step)
+        await new Promise(r=>setTimeout(r,550))
+      }
+      return 'Botones pulsados: '+done.join(' → ')+'. Comprueba el resultado.'
     }
     const view=await query(exe,signal)
     if(!goal)return ['OpenSky · '+(view.truncated?'lectura parcial':'controles visibles'),...view.controls.slice(0,60).map(c=>c.role+' · '+(c.name||'sin nombre').replace(/[\p{Cc}\p{Cf}]/gu,' ').slice(0,100))].join('\n')

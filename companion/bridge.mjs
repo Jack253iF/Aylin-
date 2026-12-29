@@ -1,3 +1,5 @@
+import { modelFor, textSession } from './discord-text.mjs'
+let chats,textStatus=''
 import { PublicNotes } from './social-memory.mjs'
 import { existsSync } from 'node:fs'
 import { spawn } from 'node:child_process'
@@ -79,13 +81,13 @@ function leave(){
   const old=conn;conn=null;if(old && old.state.status!=='destroyed')old.destroy()
   status=client?'Fuera de la llamada':'Sin conexión'
 }
-function disconnect(){leave();client?.destroy();client=null;selected=null;status='Sin conexión'}
+function disconnect(){chats?.close();chats=undefined;textStatus="";leave();client?.destroy();client=null;selected=null;status='Sin conexión'}
 async function response(text,user,requireConsent=false,quip=false){
   const turnNumber=outputTurn, key=revoked.get(user)
   const controller=thinking=new AbortController()
   const timeout=AbortSignal.timeout(quip?2200:45000)
   activeUser=user
-  const model=settings.modelo
+  let model=settings.modelo
   const get=async(path,init={})=>{
     const r=await fetch('http://127.0.0.1:11434/api/'+path,{redirect:'error',signal:AbortSignal.any([controller.signal,timeout]),...init}).catch(e=>{
       if(controller.signal.aborted)throw Error('cancelled')
@@ -94,7 +96,8 @@ async function response(text,user,requireConsent=false,quip=false){
     if(!r.ok)throw Error('Ollama no pudo responder.')
     return r.json()
   }
-  if(!(await get('tags')).models.some(m=>local(m)&&m.name===model))throw Error('Elige un modelo local para Discord.')
+  model=modelFor((await get('tags')).models,model)
+  if(!model)throw Error('Elige un modelo local para Discord.')
   const epoch=generation, history=histories.get(user)||[], turn={role:'user',content:text.slice(0,900)}
   if(turnNumber!==outputTurn||!selected||!client?.user)return ''
   const profile=existsSync(noteFile)&&!quip?publicNotes().profile(notes.scope(client.user.id,selected.id,user)):{}
@@ -189,9 +192,9 @@ function arrival(){
 }
 async function login(token){
   disconnect()
-  const {Client,GatewayIntentBits:I}=await import('discord.js')
+  const {Client,GatewayIntentBits:I,Partials}=await import('discord.js')
   voice=await import('@discordjs/voice')
-  const bot=client=new Client({intents:[I.Guilds,I.GuildVoiceStates,I.GuildMessages],allowedMentions:{parse:[],repliedUser:false}})
+  const bot=client=new Client({intents:[I.Guilds,I.GuildVoiceStates,I.GuildMessages,I.DirectMessages],partials:[Partials.Channel],allowedMentions:{parse:[],repliedUser:false}})
   bot.on('error',fail)
   bot.on('voiceStateUpdate',(before,after)=>{
     if(client!==bot||!selected||after.guild.id!==selected.guild.id||before.channelId===after.channelId)return
@@ -202,7 +205,14 @@ async function login(token){
     if(after.channelId===selected.id)arrival()
     if(conn&&!selected.members.some(m=>!m.user.bot))leave()
   })
+  const session=chats=textSession(bot,()=>client===bot,()=>settings,value=>{if(client===bot)textStatus=value})
+  textStatus='Texto listo · privados y menciones, sin llamada.'
   bot.on('messageCreate',async msg=>{
+    if(client!==bot||msg.author.bot)return
+    if(!conn||msg.channelId!==selected?.id){
+      try{await session.handle(msg)}catch{if(client===bot)textStatus='No pude procesar ese mensaje.'}
+      return
+    }
     if(client!==bot||msg.author.bot||!conn||msg.channelId!==selected?.id||!msg.mentions.users.has(bot.user.id)||!selected.members.has(msg.author.id))return
     const text=msg.content.replace(/<@!?\d+>/g,'').trim(),user=msg.author.id,g=generation
     try{
@@ -253,7 +263,7 @@ async function login(token){
   status='Conectada como '+bot.user.username
 }
 function snapshot(){
-  return {status,joined:!!conn,selected:selected?.id||'',bot:client?.user?.id||'',channels:client?.isReady()?Array.from(client.channels.cache.values()).filter(c=>c.type===2&&c.joinable&&c.speakable&&c.permissionsFor(client.user)?.has('SendMessages')).map(c=>({id:c.id,name:c.guild.name+' / '+c.name})):[]}
+  return {status,textStatus,joined:!!conn,selected:selected?.id||'',bot:client?.user?.id||'',channels:client?.isReady()?Array.from(client.channels.cache.values()).filter(c=>c.type===2&&c.joinable&&c.speakable&&c.permissionsFor(client.user)?.has('SendMessages')).map(c=>({id:c.id,name:c.guild.name+' / '+c.name})):[]}
 }
 async function run(q){
   if(q.settings)settings={...settings,...q.settings}

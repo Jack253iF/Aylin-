@@ -11,7 +11,7 @@ import { presence } from '../../shared/aylin'
 import { eligible, smallChange } from './episodes.mjs'
 import { isLocalModel } from './proxy.mjs'
 
-export function setupPresence(m: Mind, say: (text: string) => void, connected: () => boolean, sky?:(goal:string,signal:AbortSignal)=>Promise<string>, permissions?:{ pc:()=>boolean, stop:()=>void, busy:()=>boolean }) {
+export function setupPresence(m: Mind, say: (text: string) => void, connected: () => boolean, sky?:(goal:string,signal:AbortSignal)=>Promise<string>, permissions?:{ textOnly?:()=>boolean, pc:()=>boolean, stop:()=>void, busy:()=>boolean }) {
   let paused = false
   let locked = false
   let status = 'Lista'
@@ -64,13 +64,14 @@ export function setupPresence(m: Mind, say: (text: string) => void, connected: (
   async function run(op: 'look' | 'reflect' | 'point' | 'control' | 'inspect' | 'create', manual = false, goal = '', privateIdea = false, request?:{signal:AbortSignal,model?:string}) {
     const away=()=>m.c.ausente&&m.c.taller&&m.c.ideasPrivadas&&m.c.autonomía&&m.c.memoria&&m.c.diario&&powerMonitor.getSystemIdleTime()>300
     if (permissions && !permissions.pc() && ['point','control','inspect'].includes(op))return 'Control del PC desactivado. Actívalo en el chat o en Módulos.'
-    if (locked || paused || connected()) return 'En pausa por privacidad. Comprueba Discord y el bloqueo de pantalla.'
+    const restricted=()=>connected()&&!(permissions?.textOnly?.()&&['control','inspect'].includes(op))
+    if (locked || paused || restricted()) return 'En pausa por privacidad. Comprueba Discord y el bloqueo de pantalla.'
     if (running || m.active) return 'Estoy en otra conversación. Prueba en unos segundos.'
     const c = m.c
     const absent=op==='create'&&!manual&&privateIdea&&away()
     const epoch = m.epoch
     const rev = revision
-    const valid = () => !request?.signal.aborted && !locked && !paused && !connected() && !m.active && rev === revision && epoch === m.epoch
+    const valid = () => !request?.signal.aborted && !locked && !paused && !restricted() && !m.active && rev === revision && epoch === m.epoch
     const controller = running = new AbortController()
     const signal = AbortSignal.any([controller.signal, AbortSignal.timeout(120000),...(request?[request.signal]:[])])
     const api = async (path: string, data?: object) => {
@@ -91,7 +92,7 @@ export function setupPresence(m: Mind, say: (text: string) => void, connected: (
         if (!valid()) return 'Cancelado.'
         const guard = setInterval(() => { if (!valid()) controller.abort() },100)
         try {
-          if(c.openSky){
+          if(c.openSky||goal.startsWith('/tabs ')){
             if(!sky)return 'OpenSky no está disponible.'
             return await sky(op==='inspect'?'':goal.trim(),signal)
           }
@@ -102,7 +103,7 @@ export function setupPresence(m: Mind, say: (text: string) => void, connected: (
             { windowsHide:true, signal, env:{ ...process.env, AYLIN_CONTROL:op==='inspect'?'':goal.trim(), AYLIN_MODE:op } })
           return stdout.trim()
         }
-        catch (e) { if(c.openSky&&!signal.aborted)throw e; return signal.aborted?'Control cancelado o fuera de tiempo.':'Windows no pudo acceder a esa ventana. Comprueba permisos y el archivo companion/controls.ps1.' }
+        catch (e) { if((c.openSky||goal.startsWith('/tabs '))&&!signal.aborted)throw e; return signal.aborted?'Control cancelado o fuera de tiempo.':'Windows no pudo acceder a esa ventana. Comprueba permisos y el archivo companion/controls.ps1.' }
         finally { clearInterval(guard) }
       }
       const tags = await api('tags')

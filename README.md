@@ -1,8 +1,27 @@
 # Aylin — escritorio local
 
-**Versión 1.4.0 · Windows 10/11 x64 · Español por defecto**
+**Versión 1.5.0 · Windows 10/11 x64 · Español por defecto**
 
 Aylin es una compañera digital personal basada en el escritorio de código abierto de AIRI, conservando su avatar, chat, voz, selector de modelo y ajustes. Esta edición no requiere una cuenta de AIRI, créditos Flux ni suscripción. La generación de texto se realiza mediante Ollama instalado en la misma computadora.
+
+## 1.5 · Discord por texto y control del navegador
+
+Actualiza el escritorio y los archivos de companion con el mismo instalador. Reinicia la aplicación y vuelve a conectar el bot.
+
+### Probar Discord sin entrar en llamadas
+
+1. Abre **Módulos → Modelo** y comprueba el modelo local en una conversación. Abre **Módulos → Discord** y conecta el bot. Si ya lo invitaste al servidor, no es necesario repetir la invitación.
+2. Tu amigo y el bot deben poder coincidir en un servidor. Desde la lista de miembros, selecciona a Aylin y abre **Mensaje**. En privado basta escribir «hola». En un canal de texto menciona al bot seleccionándolo de la lista, por ejemplo «@Aylin hola». Concede Ver canal y Enviar mensajes. No se necesita iniciar una llamada ni activar lectura general de mensajes.
+3. Si Discord rechaza el envío antes de que aparezca, comprueba el servidor común, permisos de mensajes directos de ese servidor y bloqueos. Si el mensaje se entrega pero no hay respuesta, pulsa **Actualizar canales y estado**, verifica Ollama, el modelo y la conexión. El PC debe estar encendido y Aylin conectada.
+4. El contexto de texto se separa por usuario y canal. Se conservan en RAM hasta cuatro intercambios y caduca su uso después de 30 minutos. Escribe «olvida» o «@Aylin olvida» en ese canal para limpiarlo. Desconectar elimina el contexto. Los mensajes publicados permanecen en Discord. Quienes puedan contactar al bot podrán usar su chat local. Ningún mensaje de Discord ejecuta acciones del PC.
+5. Las órdenes de llamada siguen dentro de **Llamadas y permisos de voz**. Las notas públicas del chat de llamada son independientes. El bot responde por texto a mensajes privados y menciones. No interviene por iniciativa propia en todos los canales.
+
+### Probar el control del PC
+
+- En **Módulos → Control del PC**, pulsa **Instalar o restaurar OpenSky**. Comprueba que esté seleccionado y activa el permiso **PC activo**. La instalación del componente no abre una segunda aplicación. En la prueba rápida, cambia al navegador durante los cuatro segundos de espera.
+- En el chat local, prueba «abre una pestaña nueva». Cuando el botón de la ventana activa sea accesible, OpenSky puede pulsarlo con permiso. Si no está disponible o pides varias, se propone abrir el navegador desde Windows. Para elegirlo prueba «abre dos pestañas en Chrome», «abre Firefox» o «abre tres pestañas en Edge». Se admiten entre una y cinco. Sin número, el plural pide dos. Windows busca instalaciones habituales, por orden Chrome, Edge y Firefox. El navegador decide si agrupa las pestañas en otra ventana.
+- Para otros objetivos prueba «usa la computadora y borra el último dígito» con la Calculadora visible. Ollama selecciona un botón. Para varios pasos conocidos usa nombres exactos separados por →. Se verifican y confirman uno a uno. El componente de OpenSky instalado aquí es el de accesibilidad de Windows. No ejecuta instrucciones arbitrarias ni controla cualquier aplicación.
+- Discord en modo solo texto permite órdenes locales de botones. La captura de pantalla y las acciones visuales siguen bloqueadas con el bot conectado. Sal de la llamada y cancela las entradas automáticas para habilitar el control de botones.
 
 ## 1.4 · Autonomía, investigación y permisos
 
@@ -381,9 +400,9 @@ Elige **Traviesa y directa** o **Tranquila y reflexiva**, ajusta los controles d
 
 ### Discord opcional
 
-1. En Mente de Aylin abre Discord. Pulsa Abrir portal y crea una aplicación llamada Aylin en tu cuenta de Discord. En Bot genera el token del bot y pégalo en Aylin. No uses tu contraseña ni compartas el token. Aylin no lo guarda en configuración. Se vuelve a introducir al iniciar otra sesión.
+1. En Módulos abre Discord. Pulsa Abrir portal y crea una aplicación llamada Aylin en tu cuenta de Discord. En Bot genera el token del bot y pégalo en Aylin. No uses tu contraseña ni compartas el token. Aylin no lo guarda en configuración. Se vuelve a introducir al iniciar otra sesión.
 2. Pulsa Conectar bot y luego Invitar al servidor. Autoriza la invitación en Discord o pide al administrador del servidor que lo haga. Vuelve y pulsa Actualizar canales y estado. Necesita permisos para ver, conectar, hablar y enviar mensajes en el canal. No necesita administrador.
-3. Elige un canal de voz de servidor. **Entrar ahora** es una entrada manual. **Activar para esta sesión** habilita preguntar o entrar automáticamente en el canal elegido si el propietario de la aplicación y al menos otra persona están allí. Usa una aplicación de tu propiedad. El modo automático no se conserva tras cerrar. Si sales, Aylin sale también. Si vuelves puede entrar de nuevo. Pulsa Salir y cancelar entradas para detenerlo.
+3. Solo para llamadas, elige un canal de voz de servidor. **Entrar ahora** es una entrada manual. **Activar para esta sesión** habilita preguntar o entrar automáticamente en el canal elegido si el propietario de la aplicación y al menos otra persona están allí. Usa una aplicación de tu propiedad. El modo automático no se conserva tras cerrar. Si sales, Aylin sale también. Si vuelves puede entrar de nuevo. Pulsa Salir y cancelar entradas para detenerlo.
 4. Menciona al bot en el chat del canal de voz para que responda por texto y voz. Para hablar, cada participante debe mencionar al bot y escribir escuchar. Tras recibir confirmación, debe decir Aylin antes de su pregunta. Se transcribe localmente el audio de quienes aceptaron para reconocer el nombre, incluso cuando no se pronuncia. Se procesa un turno a la vez, hasta unos 15 segundos. Para retirar permiso menciona al bot y escribe parar. Al salir de la llamada se vacía la memoria temporal de la sesión del bot. Los mensajes enviados a Discord pueden permanecer allí.
 
 El bot no usa tu cuenta personal ni controla el ratón. No entra en llamadas privadas de mensajes directos. El modelo y la transcripción se ejecutan en tu PC. Discord transporta mensajes y audio por Internet. La conversación pública no recibe los recuerdos de escritorio, el diario ni el texto privado del estilo. El modo de voz de Discord es experimental y requiere verificación con tu servidor y equipo.
