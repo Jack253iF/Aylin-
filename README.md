@@ -8,6 +8,21 @@ Aylin es una compañera digital personal basada en el escritorio de código abie
 
 Esta versión reúne mejoras de conversación, memoria y comprensión de peticiones para el escritorio.
 
+
+### Estilo conversacional adaptativo en chat y Discord
+
+La versión incorpora una guía de escritura compartida para el chat del escritorio y Discord (mensajes de texto y respuestas de voz). Aylin adapta su forma de expresarse al contexto en lugar de repetir ejemplos como frases prefabricadas.
+
+- **Voz natural:** tono suave, delicado, amable y espontáneo en conversaciones cotidianas, evitando respuestas bruscas, demasiado varoniles, genéricas o excesivamente informales.
+- **Adaptación contextual:** en conversaciones casuales puede expresarse con soltura; ante problemas, correcciones o tareas técnicas prioriza claridad, cuidado y precisión.
+- **Menos repeticiones:** varía comienzos, estructuras, muletillas, preguntas y cierres. Considera respuestas recientes para solicitar reformulaciones cuando detecta formulaciones demasiado parecidas.
+- **Conversación equilibrada:** no fuerza una pregunta al final de cada mensaje y puede expresar dudas o discrepar con tacto.
+- **Estado emocional simulado:** el estado de ánimo de Aylin se incorpora como contexto para ajustar el tono y se sincroniza con el proceso de Discord. Es una simulación de comportamiento, no una afirmación de sentimientos humanos reales.
+- **Integración:** el chat local, Discord por texto y Discord por voz utilizan las mismas pautas. Discord incluye una copia local del módulo de estilo para funcionar de forma independiente; las pruebas comprueban que se mantenga sincronizada con la versión del escritorio.
+
+La detección de similitud ayuda a reducir respuestas repetitivas, pero no garantiza que cada respuesta sea única: el resultado también depende del modelo y del contexto. Se añadieron pruebas para la variación, el tono serio, el estado emocional simulado y la integración de Discord. **La ejecución de las pruebas y la validación manual en el equipo de destino siguen siendo necesarias; esta documentación no afirma que hayan pasado.**
+
+
 - **Personalidad:** Se corrigio timidez moderada, trato amable y menos orgullo, sarcasmo y picardía. Se abre de forma gradual sin fingir sufrimiento ni exigir atención.
 - **Conversación:** se reducen las muletillas, el slang forzado, las preguntas automáticas y el uso repetitivo de emojis. El registro casual se adapta al contexto y deja paso a respuestas precisas en tareas técnicas.
 - **Memoria:** la recuperación local pondera coincidencias de frase, temas, relevancia y antigüedad. Los recuerdos siguen almacenados en SQLite y se limitan por la retención configurada. La búsqueda es léxica y contextual, no un sistema de embeddings ni una promesa de recuerdo perfecto.
