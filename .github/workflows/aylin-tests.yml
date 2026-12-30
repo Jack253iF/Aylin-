@@ -1,6 +1,7 @@
 name: Aylin tests
 
 on:
+  workflow_dispatch:
   push:
     branches: [main]
     paths:
@@ -9,6 +10,8 @@ on:
       - 'desktop/apps/stage-tamagotchi/src/renderer/**'
       - 'tests/**'
       - 'package.json'
+      - 'Dialogos-Aylin.txt'
+      - 'README.md'
       - '.github/workflows/aylin-tests.yml'
   pull_request:
     paths:
