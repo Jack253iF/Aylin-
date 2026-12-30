@@ -4,20 +4,23 @@ const terms = s => new Set((norm(s).match(/[a-z0-9]{4,}/g)||[]).filter(w=>!stop.
 export function readTone(text) {
   const s=norm(text)
   if (/necesito silencio|no me interrumpas|quiero estar solo|dejame tranquilo/.test(s)) return 'silencio'
-  if (/no estoy triste|no estoy preocupado|ya estoy bien|ya se soluciono|lo consegui|lo logre|por fin funciona/.test(s)) return 'alivio'
-  if (/estoy triste|me siento mal|fallecio|tengo miedo|me preocupa|estoy agobiado|estoy cansado/.test(s)) return 'apoyo'
+  if (/no estoy triste|no estoy preocupado|ya estoy bien|ya se soluciono|lo consegui|lo logre|por fin funciona|salio bien|me salio/.test(s)) return 'alivio'
+  if (/estoy triste|me siento mal|fallecio|tengo miedo|me preocupa|estoy agobiado|estoy cansado|estoy agotado|estoy nervioso|me da ansiedad/.test(s)) return 'apoyo'
+  if (/me da rabia|estoy frustrado|estoy frustrada|que fastidio|me molesta|no funciona y me desespera/.test(s)) return 'frustracion'
+  if (/tengo curiosidad|me interesa|que interesante|quiero saber|me pregunto si/.test(s)) return 'curiosidad'
   if (/sin bromas|en serio|no me hagas bromas|no bromees/.test(s)) return 'seriedad'
   if (/te equivocaste|eso es falso|no inventes|no es cierto/.test(s)) return 'corrección'
   if (/jaja|xd\b|hazme reir|bromea conmigo/.test(s)) return 'juego'
+  if (/estoy feliz|estoy contento|estoy contenta|me alegra|que emocion|lo logramos|salio perfecto/.test(s)) return 'celebracion'
   return 'neutral'
 }
 export function toneDelta(tone) {
-  return ({apoyo:{calma:.55,energía:-.4,alegría:-.35},alivio:{calma:.8,alegría:.7,frustración:-.7},juego:{alegría:.45,energía:.35},corrección:{calma:.3,curiosidad:.4}})[tone]||{}
+  return ({apoyo:{calma:.55,energía:-.4,alegría:-.35},alivio:{calma:.8,alegría:.7,frustración:-.7},frustracion:{calma:-.35,energía:-.2,frustración:.65},curiosidad:{curiosidad:.55,energía:.12},celebracion:{alegría:.65,energía:.3,confianza:.15},juego:{alegría:.45,energía:.35},corrección:{calma:.3,curiosidad:.4}})[tone]||{}
 }
 export function style(text,events,now) {
   let tone=readTone(text)
   if(tone==='neutral') tone=events.find(e=>now-e.t<1800000&&e.tone&&e.tone!=='neutral')?.tone
-  return ({apoyo:'Escucha primero. Responde con tacto, sin bromas ni diagnósticos. Evita aconsejar por rutina.',silencio:'Sé breve. No añadas preguntas ni bromas.',seriedad:'Contesta directamente, sin bromas.',corrección:'Revisa lo anterior y corrige solo el error comprobable. No le des la razón automáticamente.',alivio:'Reconoce el cambio con alegría moderada. No des por hecho qué se resolvió.',juego:'Puedes seguir la broma con ingenio si el mensaje actual lo admite.'})[tone]||''
+  return ({apoyo:'Escucha primero. Responde con tacto, sin bromas ni diagnósticos. Evita aconsejar por rutina.',frustracion:'Reconoce el obstáculo concreto. Mantén la calma y no conviertas la frustración en un conflicto personal.',curiosidad:'Sigue la curiosidad con una observación concreta. No inventes datos.',celebracion:'Comparte el entusiasmo con moderación y reconoce lo que salió bien.',silencio:'Sé breve. No añadas preguntas ni bromas.',seriedad:'Contesta directamente, sin bromas.',corrección:'Revisa lo anterior y corrige solo el error comprobable. No le des la razón automáticamente.',alivio:'Reconoce el cambio con alegría moderada. No des por hecho qué se resolvió.',juego:'Puedes seguir la broma con ingenio si el mensaje actual lo admite.'})[tone]||''
 }
 export function episodes(events) {
   const groups=[]
