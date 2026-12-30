@@ -61,7 +61,7 @@ const bound = (v, min = 0, max = 100) => Math.max(min, Math.min(max, v))
 const hour = 3600000
 
 const limits = {
-  edad:[13,17],
+  edad:[13,99],
   locutor: [0, 1], velocidad: [75, 135],
   desde: [0, 23],
   hasta: [0, 23],
