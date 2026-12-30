@@ -106,5 +106,6 @@ test('routine read-only desktop requests need no extra approval, risky actions d
   assert.equal(needsApproval('borra estos archivos'),true)
   assert.equal(needsApproval('escribe y envía este mensaje'),true)
   assert.equal(needsApproval('instala este programa'),true)
+  assert.equal(needsApproval('abre Chrome y busca documentación'),true)
   assert.equal(needsApproval('organiza estos archivos'),true)
 })
