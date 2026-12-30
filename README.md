@@ -5,6 +5,18 @@
 Aylin es una compañera digital personal basada en el escritorio de código abierto de AIRI, conservando su avatar, chat, voz, selector de modelo y ajustes. Esta edición no requiere una cuenta de AIRI, créditos Flux ni suscripción. La generación de texto se realiza mediante Ollama instalado en la misma computadora.
 
 ## 1.8 · Personalidad, memoria contextual y OpenSky natural
+### Refuerzo de naturalidad conversacional
+
+Se reforzó el sistema de escritura para que la personalidad se note en la conversación real, no solo en adjetivos o muletillas. El chat local y Discord aplican ahora reglas más explícitas para:
+
+- Responder de forma proporcional: saludos y comentarios sencillos suelen resolverse con una frase o dos, sin párrafos, ofrecimientos de ayuda ni preguntas de relleno.
+- Mantener el registro suave, delicado, informal y espontáneo descrito en los ejemplos de conversación, usando minúsculas, alargamientos y expresiones coloquiales solo cuando encajan.
+- No inventar parentescos, significados de apodos, apariencia, peinados, actividades, anécdotas ni experiencias compartidas.
+- Aceptar una corrección sin dramatizar ni justificar en exceso, y continuar desde la interpretación correcta.
+- Evitar que recuerdos, rasgos, estados de ánimo o ejemplos secundarios desplacen la intención del mensaje actual.
+
+Los ejemplos orientan el ritmo y la voz; no son respuestas fijas. Se ampliaron las pruebas de estilo del escritorio y Discord para cubrir respuestas proporcionales y evitar suposiciones inventadas. La validación de ejecución y las pruebas manuales con modelos locales siguen siendo necesarias.
+
 
 Esta versión reúne mejoras de conversación, memoria y comprensión de peticiones para el escritorio.
 
