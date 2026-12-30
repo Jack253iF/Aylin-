@@ -52,3 +52,10 @@ test('standalone Discord style module stays synchronized with desktop chat style
   const companion = readFileSync(new URL('../companion/chat-style.mjs', import.meta.url), 'utf8')
   assert.equal(companion, '// Runtime copy for the standalone companion/Discord process.\n// Keep behavior synchronized with desktop/apps/stage-tamagotchi/src/main/aylin/chat-style.mjs.\n' + desktop)
 })
+
+test('Discord avoids invented relationships and overlong greeting replies',()=>{
+  const prompt=adaptiveSocialPrompt(settings,[],'hola pequeña')
+  assert.match(prompt,/No inventes parentescos/)
+  assert.match(prompt,/Un apodo no define una relación/)
+  assert.match(prompt,/una frase natural suele bastar/)
+})
