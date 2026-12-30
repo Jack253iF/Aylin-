@@ -156,7 +156,7 @@ export function setupPresence(m: Mind, say: (text: string) => void, connected: (
       const shot = await capture()
       const prior = m.scene && m.scene.until>Date.now() ? m.scene.text : ''
       if (!manual && previous && smallChange(previous,shot.pixels) && Date.now()-observedAt<600000 && m.scene) {
-        m.scene.until = Date.now()+180000
+        m.scene.until = Date.now()+300000
         return 'Sin cambios visuales.'
       }
       if (!valid()) return 'Cancelado.'
@@ -175,7 +175,7 @@ export function setupPresence(m: Mind, say: (text: string) => void, connected: (
         const description=result.escena.trim().slice(0,500)
         if(!description)return 'El modelo no devolvió una descripción. Comprueba que admite imágenes.'
         if(!c.percepción)return description
-        m.scene = { text: description, until: Date.now()+180000 }
+        m.scene = { text: description, until: Date.now()+300000 }
         if(!request && manual && goal.trim() && c.leerVoz)say(m.scene.text)
         return m.scene.text
       }
@@ -230,7 +230,7 @@ export function setupPresence(m: Mind, say: (text: string) => void, connected: (
         last=now
       }
     }
-    if (c.visionInicio && c.percepción && idle<120 && now-lastLook>=90000) {
+    if (c.visionInicio && c.percepción && idle<120 && now-lastLook>=60000) {
       lastLook=now
       status=await run('look')
     }
