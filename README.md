@@ -8,7 +8,7 @@ Aylin es una compañera digital personal basada en el escritorio de código abie
 
 Esta versión reúne mejoras de conversación, memoria y comprensión de peticiones para el escritorio.
 
-- **Personalidad:** Aylin tiene 15 años como personaje ficticio, con timidez moderada, trato amable y menos orgullo, sarcasmo y picardía. Se abre de forma gradual sin fingir sufrimiento ni exigir atención.
+- **Personalidad:** Se corrigio timidez moderada, trato amable y menos orgullo, sarcasmo y picardía. Se abre de forma gradual sin fingir sufrimiento ni exigir atención.
 - **Conversación:** se reducen las muletillas, el slang forzado, las preguntas automáticas y el uso repetitivo de emojis. El registro casual se adapta al contexto y deja paso a respuestas precisas en tareas técnicas.
 - **Memoria:** la recuperación local pondera coincidencias de frase, temas, relevancia y antigüedad. Los recuerdos siguen almacenados en SQLite y se limitan por la retención configurada. La búsqueda es léxica y contextual, no un sistema de embeddings ni una promesa de recuerdo perfecto.
 - **OpenSky:** se amplía el reconocimiento de peticiones naturales como «mira qué está pasando aquí», «organiza estos archivos» y «abre Chrome y busca documentación». Se conservan las rutas rápidas existentes y la separación entre conversación y órdenes de escritorio.
