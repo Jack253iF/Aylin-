@@ -11,6 +11,12 @@ import {selectModel} from './conversation.mjs'
 
 const pinned='092e73f1ffbb65c25d993932897c1a9cabb53350'
 const sha=data=>createHash('sha256').update(data).digest('hex')
+export function needsApproval(input){
+  const text=typeof input==='string'?input.trim().toLowerCase():''
+  if(!text||text.length>420||/[\\p{Cc}\\p{Cf}]/u.test(text))return true
+  if(/\\b(borra|borrar|elimina|eliminar|delete|remove|mueve|mover|copia|copiar|pega|pegar|escribe|escribir|envia|enviar|publica|publicar|compra|comprar|paga|pagar|transfiere|transferir|instala|instalar|descarga|descargar|ejecuta|ejecutar|terminal|powershell|cmd|contraseña|clave|token|guarda|guardar|sobrescribe|formatea|desinstala|acepta|confirma)\\b/u.test(text))return true
+  return !/^(?:abre|abrir|inicia|lanza|cambia a|vuelve a|mira|observa|revisa|analiza|lee|describe|comprueba|lista|muestra|enumera|haz scroll|despl[aá]zate)\\b/u.test(text)
+}
 // Preserve OpenSky's command handler, focus checks, review UI, workflows and input guard.
 export function adapt(source){
   function insert(anchor,replacement){
@@ -124,7 +130,7 @@ export function desktopEngine(root,net,confirm){
     const model=(!wanted||wanted==='auto'?selectModel(models,'auto'):models.find(m=>m.name===wanted||m.name===wanted+':latest'))?.name
     if(!model)throw Error('Selecciona un modelo local disponible en Ollama.')
     signal.throwIfAborted()
-    if(!await confirm('¿Dar a OpenSky el control para esta tarea?',input+'\nModelo local: '+model+' · Puede capturar la pantalla, cambiar de aplicación, hacer clic y escribir. Supervisa la tarea. Para cancelar usa Detener o Ctrl+Mayús+F9.'))return 'Cancelado.'
+    if(needsApproval(input)&&!await confirm('¿Dar a OpenSky el control para esta tarea?',input+'\nModelo local: '+model+' · Puede capturar la pantalla, cambiar de aplicación, hacer clic y escribir. Supervisa la tarea. Para cancelar usa Detener o Ctrl+Mayús+F9.'))return 'Cancelado.'
     const tmp=await mkdtemp(join(root,'task-'))
     const job=join(tmp,'input.json')
     try{
