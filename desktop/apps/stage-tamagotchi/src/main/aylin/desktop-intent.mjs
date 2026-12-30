@@ -35,7 +35,7 @@ export function desktopIntent(raw,openSky=false){
     return {op:'control',goal:'/pc '+s}
   if(openSky&&/^(?:(?:puedes|podrías|podrias|quiero que|necesito que|me ayudas a) )?(?:mirar|revisar|analizar|observar|leer) (?:esto|este error|esta ventana|la pantalla|qué tengo abierto|que tengo abierto)|^(?:mira|revisa|analiza) (?:esto|este error|esta ventana)|^(?:comprueba|comprueba si) (?:tengo abierto|está abierto|esta abierto)/iu.test(s))
     return {op:'look',goal:s}
-  if(openSky&&/^(?:(?:puedes|podrías|podrias|quiero que|necesito que|me ayudas a) )?(?:abrir|abre|cerrar|cierra|buscar|busca|organizar|organiza|ordenar|ordena|mover|mueve|copiar|copia|pegar|pega|escribir|escribe|cambiar|cambia|descargar|descarga|instalar|instala)\b/iu.test(s))
+  if(openSky&&/^(?:(?:puedes|podrías|podrias|quiero que|necesito que|me ayudas a) )?(?:abrir|abre|abras|abres|cerrar|cierra|cierres|buscar|busca|busques|organizar|organiza|organices|ordenar|ordena|ordenes|mover|mueve|muevas|copiar|copia|copies|pegar|pega|pegues|escribir|escribe|escribas|cambiar|cambia|cambies|descargar|descarga|descargues|instalar|instala|instales)\b/iu.test(s))
     return {op:'control',goal:'/pc '+s}
   if(/^(?:enumera|lista|mu[eé]strame|qu[eé]) (?:los )?(?:botones|controles)(?: visibles| hay| de (?:la|esta) ventana| en pantalla)*[?.!]*$/iu.test(s))return {op:'inspect',goal:''}
   const action=s.match(/^(pulsa|presiona|señala|haz clic en|haz click en) (?:el )?(?:bot[oó]n|control|elemento) (.{1,100}?)\s*[.!?]*$/iu)
