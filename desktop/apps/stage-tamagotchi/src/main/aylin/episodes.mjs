@@ -55,7 +55,7 @@ export function recall(events,text,now,withReplies=false,withNotes=true){
     const phraseHit=!!phrase&&content.includes(phrase)
     const topicHits=(e.topics||[]).filter(topic=>{
       const value=norm(topic).replace(/[^a-z0-9]+/g,' ')
-      return value.length>=4&&(normalized.includes(value)||value.includes(normalized))
+      return normalized.length>=4&&value.length>=4&&(normalized.includes(value)||value.includes(normalized))
     }).length
     const day=/\bayer\b/i.test(text)&&new Date(e.t).toDateString()===yesterday.toDateString()
     const matched=lexical>0||phraseHit||topicHits>0||day
