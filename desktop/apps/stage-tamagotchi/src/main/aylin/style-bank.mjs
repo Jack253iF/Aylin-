@@ -11,6 +11,8 @@ export function indexExamples(data){
     if(!user||!reply||extra!==undefined||line.length>220)continue
     const item={user,reply,keys:words(user),topic}
     exact.set(user.toLowerCase(),item)
+    // Keep exact topic examples available, but avoid fuzzy retrieval of templated preference scripts.
+    if(topic==='gustos')continue
     for(const key of item.keys){
       if(!index.has(key))index.set(key,[])
       index.get(key).push(item)
