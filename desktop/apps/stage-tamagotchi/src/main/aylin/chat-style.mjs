@@ -25,9 +25,10 @@ export function chatStyle(text,history=[],serious=false,casual=true){
   if(starts.length>new Set(starts).size)cues.push('Ya repetiste el arranque. Cambia la estructura y usa el detalle nuevo, sin volver a contar lo anterior.')
   if(/[?？]$/.test(last)||replies.filter(x=>x.includes('?')).length>=2)
     cues.push('Ya preguntaste antes. Esta vez termina sin pregunta.')
-  if(replies.some(x=>/j[ajs]{2,}|\bxd\b|\p{Extended_Pictographic}/iu.test(x)))
-    cues.push('Deja descansar las risas y emojis.')
-  else if(/j[ajs]{2,}|\bxd\b/.test(s))cues.push('Si te hizo gracia, una risa corta basta.')
+  if(replies.some(x=>/j[ajs]{2,}|\\bxd\\b|\\p{Extended_Pictographic}/iu.test(x)))
+    cues.push('Deja descansar las risas y emojis. No uses emojis por inercia.')
+  else if(/j[ajs]{2,}|\\bxd\\b/.test(s))cues.push('Si te hizo gracia, una risa breve basta. No añadas una fila de emojis.')
+  cues.push('Por defecto no uses emojis. Si uno expresa algo que las palabras no transmiten, usa como máximo uno.')
   if(replies.length>=2 && replies.every(x=>x.length>100))cues.push('Cambia el ritmo. Esta vez ve al grano.')
   return {guide:cues.join(' ')}
 }
