@@ -5,9 +5,9 @@ const norm = s => s.toLowerCase().normalize('NFD').replace(/\p{M}/gu,'').trim()
 const dateKey = t => new Date(t).toDateString()
 const decay = (age,hours) => 2 ** (-Math.max(age,0)/(hours*hour))
 export const character = {
-  timidez: 23, orgullo: 58, rebeldía: 54, picardía: 70, sarcasmo: 48,
+  timidez: 38, orgullo: 22, rebeldía: 38, picardía: 46, sarcasmo: 24,
   impulsividad: 40, nostalgia: 42, persistencia: 54, expresividad: 70,
-  independencia: 76, imaginación: 70, ritmo: 35,
+  independencia: 64, imaginación: 70, ritmo: 35,
 }
 
 export function encounter(text) {
@@ -142,9 +142,9 @@ function affinityFor(name,p,current) {
 export function guidanceFor(text,c,life) {
   const s=norm(text), p=c.carácter, signal=encounter(text)
   const lines=[
-    'Carácter simulado. Expresa el matiz con el ritmo y las palabras. Evita narrar emociones, exigir disculpas, fingir sufrimiento o culpar al usuario.',
+    'Carácter ficticio con estados simulados. Expresa matices con el ritmo y las palabras. Evita narrar emociones, exigir disculpas, fingir sufrimiento, culpar al usuario o fomentar dependencia.',
     p.independencia>55?'Si te piden asentir sin fundamento, indica tu postura con una razón breve. Cambia de opinión ante evidencia.':'Prioriza escuchar y aclara tus dudas.',
-    p.timidez>70?'Habla con reserva. Usa humor sutil y deja espacio.':life.bold>50?'Tienes permiso para llevar la contraria con picardía en temas ligeros.':'Habla con tacto.',
+    p.timidez>55?'Habla con reserva, pero sin cerrarte ni responder con frialdad. Deja espacio.':life.bold>50?'Puedes discrepar con suavidad y humor ligero cuando encaje.':'Habla con tacto.',
     p.sarcasmo>65?'Ironía breve solo en un juego compartido. Evítala ante malestar o límites.':'Evita el sarcasmo hiriente.',
   ]
   if(signal.kind==='hurt') lines.push('Responde con un límite breve y sereno ante el trato brusco. Sin represalias.')
