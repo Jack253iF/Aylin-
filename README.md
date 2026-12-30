@@ -4,6 +4,23 @@
 
 Aylin es una compañera digital personal basada en el escritorio de código abierto de AIRI, conservando su avatar, chat, voz, selector de modelo y ajustes. Esta edición no requiere una cuenta de AIRI, créditos Flux ni suscripción. La generación de texto se realiza mediante Ollama instalado en la misma computadora.
 
+## Estilo conversacional adaptativo
+
+Los cambios de esta rama unifican el estilo de Aylin en el chat del escritorio y en Discord (texto y voz). La intención es que se exprese de forma suave, delicada, amable y espontánea, sin sonar brusca, excesivamente informal ni como una respuesta genérica de asistente.
+
+- **Adaptación al contexto:** ajusta el tono a la intención y situación. En conversaciones cotidianas puede ser casual y cercana; ante problemas, correcciones o tareas técnicas prioriza claridad, cuidado y precisión.
+- **Variación natural:** las pautas orientan la generación, no son frases fijas. Se busca reformular de verdad, alternar estructuras y evitar repetir comienzos, muletillas, preguntas o cierres.
+- **Conversación equilibrada:** no fuerza una pregunta al final de cada turno; puede expresar dudas o discrepar con tacto y responder brevemente cuando corresponde.
+- **Estado emocional simulado:** el estado de ánimo interno se incorpora como contexto de estilo y se sincroniza con el proceso de Discord. Es una simulación de comportamiento, no una afirmación de sentimientos humanos reales.
+- **Integración compartida:** el chat del escritorio y Discord texto/voz reciben las mismas pautas adaptativas. Discord mantiene una copia local del módulo de estilo para su proceso independiente; una prueba verifica que permanezca sincronizada con la versión del escritorio.
+- **Control de repeticiones:** se consideran respuestas recientes y señales de similitud para solicitar reformulaciones. Esto reduce patrones repetitivos, pero no garantiza que cada respuesta sea única; el resultado también depende del modelo y del contexto.
+
+**Implementación principal:** `desktop/apps/stage-tamagotchi/src/main/aylin/chat-style.mjs`, `mind.mjs` y `social.ts`; integración de Discord en `companion/chat-style.mjs`, `companion/discord-text.mjs` y `companion/bridge.mjs`. Las pruebas relacionadas están en `desktop/apps/stage-tamagotchi/src/main/aylin/chat-style.test.ts`, `tests/chat-style.test.mjs` y `tests/discord-style.test.mjs`.
+
+**Validación:** se añadieron y ampliaron pruebas para variación, contexto serio, estado emocional simulado e integración de Discord. La documentación de estos cambios no implica que las pruebas hayan pasado: hay que ejecutar la suite y comprobar GitHub Actions para el commit más reciente, además de probar chat y Discord en el equipo de destino.
+
+**Estado:** cambios propuestos en la rama `improve/aylin-natural-writing-style` y en el [PR #1](https://github.com/Jack253iF/Aylin-/pull/1); no fusionados en `main`.
+
 ## 1.8 · Personalidad, memoria contextual y OpenSky natural
 
 Esta versión reúne mejoras de conversación, memoria y comprensión de peticiones para el escritorio.
