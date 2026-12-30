@@ -12,7 +12,7 @@ Esta versión reúne mejoras de conversación, memoria y comprensión de peticio
 - **Conversación:** se reducen las muletillas, el slang forzado, las preguntas automáticas y el uso repetitivo de emojis. El registro casual se adapta al contexto y deja paso a respuestas precisas en tareas técnicas.
 - **Memoria:** la recuperación local pondera coincidencias de frase, temas, relevancia y antigüedad. Los recuerdos siguen almacenados en SQLite y se limitan por la retención configurada. La búsqueda es léxica y contextual, no un sistema de embeddings ni una promesa de recuerdo perfecto.
 - **OpenSky:** se amplía el reconocimiento de peticiones naturales como «mira qué está pasando aquí», «organiza estos archivos» y «abre Chrome y busca documentación». Se conservan las rutas rápidas existentes y la separación entre conversación y órdenes de escritorio.
-- **Privacidad y control:** la visión sigue dependiendo de su permiso. El control del PC conserva el interruptor de activación y el mecanismo de parada. Las operaciones delicadas y la instalación de componentes externos mantienen confirmaciones.
+- **Privacidad y control:** la percepción continua permanece desactivada hasta que la habilites. El interruptor **PC activo** y el botón de parada siguen siendo obligatorios. Las acciones rutinarias de lectura, observación y cambio de ventana reducen confirmaciones repetidas. Borrar, mover, escribir, enviar, instalar, descargar y otras acciones sensibles conservan confirmación.
 - **Pruebas:** se añaden pruebas para el reconocimiento de intenciones y la recuperación contextual.
 
 La edad de Aylin es un dato del personaje, no una afirmación de emociones humanas. Su relación conversacional se mantiene amistosa y no romántica.
