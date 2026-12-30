@@ -1,0 +1,34 @@
+name: Aylin tests
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'companion/**'
+      - 'desktop/apps/stage-tamagotchi/src/main/aylin/**'
+      - 'desktop/apps/stage-tamagotchi/src/renderer/**'
+      - 'tests/**'
+      - 'package.json'
+      - '.github/workflows/aylin-tests.yml'
+  pull_request:
+    paths:
+      - 'companion/**'
+      - 'desktop/apps/stage-tamagotchi/src/main/aylin/**'
+      - 'desktop/apps/stage-tamagotchi/src/renderer/**'
+      - 'tests/**'
+      - 'package.json'
+      - '.github/workflows/aylin-tests.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - name: Run Aylin tests
+        run: npm test
