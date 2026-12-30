@@ -33,7 +33,7 @@ export function desktopIntent(raw,openSky=false){
     return {op:'control',goal:'/pc '+s}
   if(openSky&&/^(?:(?:creo que )?(?:deberíamos|deberiamos|podrías|podrias|puedes) )?(?:organizar|ordenar|revisar|buscar|abrir|mover) (?:estos|los|mis) (?:archivos|documentos|carpetas|ventanas|programas)(?:\b|$)/iu.test(s))
     return {op:'control',goal:'/pc '+s}
-  if(openSky&&/^(?:(?:puedes|podrías|podrias|quiero que|necesito que|me ayudas a) )?(?:mirar|revisar|analizar|observar|leer) (?:esto|este error|esta ventana|la pantalla|qué tengo abierto|que tengo abierto)|^(?:mira|revisa|analiza) (?:esto|este error|esta ventana)|^(?:comprueba|comprueba si) (?:tengo abierto|está abierto|esta abierto)/iu.test(s))
+  if(openSky&&/^(?:(?:(?:puedes|podrías|podrias|quiero que|necesito que|me ayudas a) )?(?:mirar|revisar|analizar|observar|leer) (?:esto|este error|esta ventana|la pantalla|qué tengo abierto|que tengo abierto)|(?:mira|revisa|analiza) (?:esto|este error|esta ventana)|(?:comprueba|comprueba si) (?:tengo abierto|está abierto|esta abierto))[?.!]*$/iu.test(s))
     return {op:'look',goal:s}
   if(openSky&&/^(?:(?:puedes|podrías|podrias|quiero que|necesito que|me ayudas a) )?(?:abrir|abre|abras|abres|cerrar|cierra|cierres|buscar|busca|busques|organizar|organiza|organices|ordenar|ordena|ordenes|mover|mueve|muevas|copiar|copia|copies|pegar|pega|pegues|escribir|escribe|escribas|cambiar|cambia|cambies|descargar|descarga|descargues|instalar|instala|instales)\b/iu.test(s))
     return {op:'control',goal:'/pc '+s}
