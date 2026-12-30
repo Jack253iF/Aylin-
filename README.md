@@ -1,8 +1,25 @@
 # Aylin — escritorio local
 
-**Versión 1.7.0 · Windows 10/11 x64 · Español por defecto**
+**Versión 1.8.0 · Windows 10/11 x64 · Español por defecto**
 
 Aylin es una compañera digital personal basada en el escritorio de código abierto de AIRI, conservando su avatar, chat, voz, selector de modelo y ajustes. Esta edición no requiere una cuenta de AIRI, créditos Flux ni suscripción. La generación de texto se realiza mediante Ollama instalado en la misma computadora.
+
+## 1.8 · Personalidad, memoria contextual y OpenSky natural
+
+Esta versión reúne mejoras de conversación, memoria y comprensión de peticiones para el escritorio.
+
+- **Personalidad:** Aylin tiene 15 años como personaje ficticio, con timidez moderada, trato amable y menos orgullo, sarcasmo y picardía. Se abre de forma gradual sin fingir sufrimiento ni exigir atención.
+- **Conversación:** se reducen las muletillas, el slang forzado, las preguntas automáticas y el uso repetitivo de emojis. El registro casual se adapta al contexto y deja paso a respuestas precisas en tareas técnicas.
+- **Memoria:** la recuperación local pondera coincidencias de frase, temas, relevancia y antigüedad. Los recuerdos siguen almacenados en SQLite y se limitan por la retención configurada. La búsqueda es léxica y contextual, no un sistema de embeddings ni una promesa de recuerdo perfecto.
+- **OpenSky:** se amplía el reconocimiento de peticiones naturales como «mira qué está pasando aquí», «organiza estos archivos» y «abre Chrome y busca documentación». Se conservan las rutas rápidas existentes y la separación entre conversación y órdenes de escritorio.
+- **Privacidad y control:** la visión sigue dependiendo de su permiso. El control del PC conserva el interruptor de activación y el mecanismo de parada. Las operaciones delicadas y la instalación de componentes externos mantienen confirmaciones.
+- **Pruebas:** se añaden pruebas para el reconocimiento de intenciones y la recuperación contextual.
+
+La edad de Aylin es un dato del personaje, no una afirmación de emociones humanas. Su relación conversacional se mantiene amistosa y no romántica.
+
+### Actualización y comprobación
+
+Cierra Aylin desde la bandeja y actualiza el repositorio. Ejecuta el instalador habitual con la misma carpeta de destino para conservar la memoria y los entornos existentes. Comprueba el resultado con `npm test` usando Node 24. La automatización real de Windows, la percepción continua y el comportamiento de modelos locales requieren pruebas en el equipo de destino.
 
 ## 1.7 · Estilo de conversación y memoria emocional
 
