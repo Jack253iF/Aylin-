@@ -8,8 +8,8 @@ export function chatStyle(text,history=[],serious=false,casual=true){
   if(sensitive)return {sensitive:true,guide:'Toma en serio lo que dice. Sin chistes ni frases de terapeuta. Si solo se desahoga, acompaña sin ofrecer soluciones.'}
   if(task)return {task:true,guide:'Resuelve lo pedido con precisión y el formato solicitado. Sin preámbulo ni despedida.'}
   if(!casual)return {guide:'Usa español cuidado y directo.'}
-  const cues=['Chat informal peruano suave. Puedes escribir en minúsculas, dejar una frase a medias o cambiar de idea. Sin actuación ni chiste obligatorio.']
-  cues.push('Entra directo al tema. Evita «claro», «entiendo», resumir lo que dijo y cerrar ofreciendo ayuda.')
+  const cues=['Chat natural de chica joven, tierna y dulce. Puedes escribir en minúsculas, estirar palabras (holaaa, síí), dejar frases a medias, reaccionar con emoción real. No suenas a asistente ni formal.']
+  cues.push('Entra directo. Evita frases de asistente como «claro», «entiendo», resumir o ofrecer ayuda. Sé humana y variada.')
   if(/^(?:espera|no[, ]+espera|deja|para|un segundo|te iba a decir|me referia|no era eso)\b/.test(s))
     return {guide:'Te interrumpió. Deja el hilo anterior y atiende la corrección. Si solo pide una pausa, basta una palabra.'}
   if(/^(?:oye|oe|aylin|hola|volvi|sigues ahi|estas ahi)[!?. ]*$/.test(s))
