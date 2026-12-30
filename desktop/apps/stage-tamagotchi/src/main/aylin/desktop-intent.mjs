@@ -27,6 +27,12 @@ export function desktopIntent(raw,openSky=false){
   }
   if(/^(?:qu[eé] (?:ves|hay|aparece|dice|est[aá] pasando) en (?:mi|la) (?:pantalla|computadora|pc|ventana)|(?:mira|observa|analiza|lee|describe) (?:lo que (?:hay|aparece) en )?(?:mi|la) (?:pantalla|ventana|computadora|pc)|(?:puedes )?ver mi pantalla|puedes (?:mirar|analizar) mi pantalla)\b/iu.test(s))
     return {op:'look',goal:s}
+  if(openSky&&/^(?:(?:puedes )?(?:mirar|revisar|analizar|observar) (?:qué|que) (?:está|esta) pasando aquí|mira qué está pasando aquí|mira que esta pasando aqui|revisa esta ventana|analiza esta ventana|qué tengo abierto|que tengo abierto)[?.!]*$/iu.test(s))
+    return {op:'look',goal:s}
+  if(openSky&&/^(?:abre|inicia|lanza) (?:el )?(?:navegador|chrome|edge|firefox) y (?:busca|investiga|entra a) (.{2,220})[.!?]*$/iu.test(s))
+    return {op:'control',goal:'/pc '+s}
+  if(openSky&&/^(?:(?:creo que )?(?:deberíamos|deberiamos|podrías|podrias|puedes) )?(?:organizar|ordenar|revisar|buscar|abrir|mover) (?:estos|los|mis) (?:archivos|documentos|carpetas|ventanas|programas)(?:\b|$)/iu.test(s))
+    return {op:'control',goal:'/pc '+s}
   if(/^(?:enumera|lista|mu[eé]strame|qu[eé]) (?:los )?(?:botones|controles)(?: visibles| hay| de (?:la|esta) ventana| en pantalla)*[?.!]*$/iu.test(s))return {op:'inspect',goal:''}
   const action=s.match(/^(pulsa|presiona|señala|haz clic en|haz click en) (?:el )?(?:bot[oó]n|control|elemento) (.{1,100}?)\s*[.!?]*$/iu)
   if(action)return {op:(/^pulsa|^presiona/i.test(action[1])||(openSky&&/^haz/i.test(action[1])))?'control':'point',goal:action[2].replace(/^[«“"]|[»”"]$/g,'').trim()}
