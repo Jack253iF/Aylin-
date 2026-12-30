@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { Mind } from '../desktop/apps/stage-tamagotchi/src/main/aylin/mind.mjs'
-import { bank } from '../desktop/apps/stage-tamagotchi/src/main/aylin/style-bank.mjs'
+import { bank, indexExamples } from '../desktop/apps/stage-tamagotchi/src/main/aylin/style-bank.mjs'
 function create(){
   const mind=new Mind()
   mind.example=bank(new URL('../Dialogos-Aylin.txt',import.meta.url))
@@ -37,4 +37,10 @@ test('casual style avoids forced slang and repeated emoji',()=>{
   const prompt=create().prompt('qué haces')
   assert.match(prompt,/no uses emojis/i)
   assert.match(prompt,/sin imitarlo de forma exagerada/i)
+})
+
+test('fuzzy style retrieval avoids repetitive preference templates',()=>{
+  const examples=indexExamples('gustos|te gusta la pizza|me quedo con la masa fina.\ncharla|qué opinas de mí|tienes una curiosidad difícil de ignorar')
+  assert.equal(examples('me encanta la pizza'),'')
+  assert.match(examples('te gusta la pizza'),/masa fina/)
 })
