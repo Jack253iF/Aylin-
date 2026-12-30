@@ -113,6 +113,10 @@ export class Mind {
       Object.assign(this.c,{ensayos:true,taller:true,ideasPrivadas:true,ausente:true,autonomía:true})
       this.db.prepare('INSERT OR REPLACE INTO prefs VALUES(1,?)').run(JSON.stringify(this.c))
     }
+    if(this.db.prepare('INSERT OR IGNORE INTO module_version VALUES(12)').run().changes){
+      if(this.c.edad===24)this.c.edad=15
+      this.db.prepare('INSERT OR REPLACE INTO prefs VALUES(1,?)').run(JSON.stringify(this.c))
+    }
     if(this.c.muestras===legacySamples)this.c.muestras=defaults.muestras
     this.db.exec('CREATE TABLE IF NOT EXISTS revision_start(id INTEGER)')
     this.epoch = 0
