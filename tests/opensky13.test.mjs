@@ -9,6 +9,7 @@ import {openSky,uniqueButton,validateRelease} from '../desktop/apps/stage-tamago
 import bundled from '../desktop/apps/stage-tamagotchi/src/main/aylin/opensky.json' with { type:'json' }
 import {chatStyle} from '../desktop/apps/stage-tamagotchi/src/main/aylin/chat-style.mjs'
 import {desktopIntent} from '../desktop/apps/stage-tamagotchi/src/main/aylin/desktop-intent.mjs'
+import {needsApproval} from '../desktop/apps/stage-tamagotchi/src/main/aylin/opensky-desktop.mjs'
 
 test('only sustained speech interrupts, onset buffers survive reuse',()=>{
   const frame=new Float32Array(1024).fill(0.08)
@@ -96,4 +97,14 @@ test('OpenSky recognizes conversational requests and leaves ordinary chat alone'
   assert.deepEqual(desktopIntent('quiero que abras el navegador',true),{op:'control',goal:'/pc quiero que abras el navegador'})
   assert.deepEqual(desktopIntent('puedes mover estos archivos',true),{op:'control',goal:'/pc puedes mover estos archivos'})
   assert.equal(desktopIntent('me gusta este tema',true),undefined)
+})
+
+test('routine read-only desktop requests need no extra approval, risky actions do',()=>{
+  assert.equal(needsApproval('abre el navegador'),false)
+  assert.equal(needsApproval('revisa esta ventana'),false)
+  assert.equal(needsApproval('mira qué está pasando aquí'),false)
+  assert.equal(needsApproval('borra estos archivos'),true)
+  assert.equal(needsApproval('escribe y envía este mensaje'),true)
+  assert.equal(needsApproval('instala este programa'),true)
+  assert.equal(needsApproval('organiza estos archivos'),true)
 })
