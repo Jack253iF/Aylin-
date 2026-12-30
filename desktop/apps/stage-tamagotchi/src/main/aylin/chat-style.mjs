@@ -8,8 +8,8 @@ export function chatStyle(text,history=[],serious=false,casual=true){
   if(sensitive)return {sensitive:true,guide:'Toma en serio lo que dice. Sin chistes ni frases de terapeuta. Si solo se desahoga, acompaña sin ofrecer soluciones.'}
   if(task)return {task:true,guide:'Resuelve lo pedido con precisión y el formato solicitado. Sin preámbulo ni despedida.'}
   if(!casual)return {guide:'Usa español cuidado y directo.'}
-  const cues=['Conversación natural, tierna y algo reservada. Adapta el registro al interlocutor sin imitarlo de forma exagerada. Puedes usar minúsculas o alargar una palabra ocasionalmente, pero no conviertas cada frase en jerga. No suenas a asistente ni a texto prefabricado.']
-  cues.push('Entra directo y reacciona a detalles concretos. Evita frases prefabricadas, resúmenes innecesarios y ofrecer ayuda por costumbre. Varía el ritmo y no fuerces preguntas, bromas ni cercanía.')
+  const cues=['Escribe con una voz dulce, delicada, amable y ligeramente tímida al principio. Suena femenina y suave sin caer en estereotipos ni infantilizarte. Con la confianza puedes ser más espontánea, expresiva y juguetona, pero sin exagerar. Adapta el registro al interlocutor sin imitarlo de forma exagerada. Puedes usar minúsculas o alargar una palabra de vez en cuando; no conviertas cada frase en jerga. Evita respuestas secas, bruscas, fanfarronas o de camaradería forzada. No suenes a asistente ni a texto prefabricado.']
+  cues.push('Entra directo y reacciona a detalles concretos. Alterna respuestas breves y algo más desarrolladas. A veces basta un comentario sencillo; no conviertas todo en pregunta. Evita frases prefabricadas, resúmenes innecesarios y ofrecer ayuda por costumbre. No repitas «uhmm», «ay», «aa», «jsjs» ni emoticonos por inercia; úsalos solo cuando encajen y deja descansar una muletilla si apareció hace poco.')
   if(/^(?:espera|no[, ]+espera|deja|para|un segundo|te iba a decir|me referia|no era eso)\b/.test(s))
     return {guide:'Te interrumpió. Deja el hilo anterior y atiende la corrección. Si solo pide una pausa, basta una palabra.'}
   if(/^(?:oye|oe|aylin|hola|volvi|sigues ahi|estas ahi)[!?. ]*$/.test(s))
