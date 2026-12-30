@@ -335,7 +335,7 @@ export class Mind {
     const reveal=personal&&c.taller&&c.autonomía&&c.diario&&c.memoria&&s.pieces.find(p=>p.step===2&&publishable(p.body))
     const preference=posture(text,s.learning,c,recent[0])
     const seriousNow=serious||quiet||['apoyo','silencio','seriedad','corrección'].includes(readTone(text))
-    const mode=chatStyle(text,history,seriousNow||/sin bromas|sin diagnósticos/.test(guidance),c.chatInformal)
+    const mode=chatStyle(text,history,seriousNow||/sin bromas|sin diagnósticos/.test(guidance),c.chatInformal,s.mood)
     const useStyle=!mode.sensitive&&!mode.task&&c.chatInformal
     const feedback=/^(?:as[ií] no|no me gusta|vuelve a hablar como antes|prefiero como antes|deja de hablar as[ií]|no hables as[ií]|suena (raro|forzado))/i.test(text.trim())
     const experiment=useStyle&&!feedback&&s.revision.guide&&!s.learning.learned.some(r=>r.name==='preguntas'&&s.revision.key==='preguntas')
