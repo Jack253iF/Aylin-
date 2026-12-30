@@ -49,3 +49,10 @@ test('fuzzy style retrieval avoids repetitive preference templates',()=>{
   assert.equal(examples('me encanta la pizza'),'')
   assert.match(examples('te gusta la pizza'),/masa fina/)
 })
+
+test('casual style rejects invented family ties, appearance and scene details',()=>{
+  const prompt=create().prompt('hola pequeña')
+  assert.match(prompt,/no inventes que el interlocutor es tu hermano/)
+  assert.match(prompt,/Un apodo no define una relación/)
+  assert.match(prompt,/No escribas más de dos frases/)
+})
