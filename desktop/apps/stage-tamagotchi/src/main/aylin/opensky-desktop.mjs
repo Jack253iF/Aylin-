@@ -14,7 +14,7 @@ const sha=data=>createHash('sha256').update(data).digest('hex')
 export function needsApproval(input){
   const text=typeof input==='string'?input.trim().toLowerCase():''
   if(!text||text.length>420||/[\p{Cc}\p{Cf}]/u.test(text))return true
-  if(/\b(borra|borrar|elimina|eliminar|delete|remove|mueve|mover|copia|copiar|pega|pegar|escribe|escribir|envia|enviar|publica|publicar|compra|comprar|paga|pagar|transfiere|transferir|instala|instalar|descarga|descargar|ejecuta|ejecutar|terminal|powershell|cmd|contraseña|clave|token|guarda|guardar|sobrescribe|formatea|desinstala|acepta|confirma)\b/u.test(text))return true
+  if(/\b(borra|borrar|elimina|eliminar|delete|remove|mueve|mover|copia|copiar|pega|pegar|escribe|escribir|envia|enviar|publica|publicar|compra|comprar|paga|pagar|transfiere|transferir|instala|instalar|descarga|descargar|ejecuta|ejecutar|terminal|powershell|cmd|contraseña|clave|token|guarda|guardar|sobrescribe|formatea|desinstala|acepta|confirma|busca|buscar|navega|navegar|entra|entrar)\b/u.test(text))return true
   return !/^(?:abre|abrir|inicia|lanza|cambia a|vuelve a|mira|observa|revisa|analiza|lee|describe|comprueba|lista|muestra|enumera|haz scroll|despl[aá]zate)\b/u.test(text)
 }
 // Preserve OpenSky's command handler, focus checks, review UI, workflows and input guard.
