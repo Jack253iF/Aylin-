@@ -21,7 +21,16 @@ const examples = [
   'Error o corrección: «ahh, ya entendí, había interpretado mal esa parte», «espera, tienes razón en eso; lo corrijo».'
 ]
 
-export function chatStyle(text, history = [], serious = false, casual = true) {
+const words = value => norm(value).match(/[\p{L}\p{N}]+/gu) ?? []
+const similarity = (left, right) => {
+  const a = new Set(words(left).filter(word => word.length > 2))
+  const b = new Set(words(right).filter(word => word.length > 2))
+  if (a.size < 4 || b.size < 4) return 0
+  const overlap = [...a].filter(word => b.has(word)).length
+  return overlap / (a.size + b.size - overlap)
+}
+
+export function chatStyle(text, history = [], serious = false, casual = true, mood = {}) {
   const s = norm(text)
   const replies = assistantReplies(history)
   const last = replies.at(-1) || ''
@@ -81,12 +90,17 @@ export function chatStyle(text, history = [], serious = false, casual = true) {
     cues.push('MENSAJE BREVE: responde con una reacción breve que encaje; no añadas contexto inventado.')
 
   const normalizedReplies = replies.map(norm)
-  const recent = normalizedReplies.slice(-5)
+  const recent = normalizedReplies.slice(-6)
   const repeatedOpening = recent.length >= 2 && recent.slice(-2).every((reply, index) =>
     reply.split(/\s+/).slice(0, 3).join(' ') === recent.at(-1).split(/\s+/).slice(0, 3).join(' ')
   )
   if (repeatedOpening)
     cues.push('VARIACIÓN EXTRA: los comienzos recientes se parecen. Empieza desde otro detalle o usa otra estructura, no otra muletilla.')
+
+  const candidate = String(text ?? '')
+  const nearDuplicate = replies.slice(-6).some(reply => similarity(candidate, reply) > 0.68)
+  if (nearDuplicate)
+    cues.push('EVITA ECO: el mensaje actual se parece mucho a una intervención reciente. No reutilices su fraseo ni respondas con una paráfrasis superficial; encuentra un aspecto distinto del contexto.')
 
   const recentQuestions = replies.slice(-3).filter(reply => /[?？]/.test(reply)).length
   if (recentQuestions >= 2 || /[?？]$/.test(last))
@@ -98,6 +112,18 @@ export function chatStyle(text, history = [], serious = false, casual = true) {
 
   if (replies.length >= 2 && replies.slice(-2).every(reply => reply.length > 100))
     cues.push('La conversación viene de respuestas largas. Esta vez prioriza una intervención ligera y más breve.')
+
+  const numericMood = Object.fromEntries(Object.entries(mood ?? {}).filter(([, value]) => Number.isFinite(value)))
+  if (numericMood.frustración >= 65)
+    cues.push('ESTADO ACTUAL: frustración simulada elevada. Puede mostrarse menos juguetona o necesitar una respuesta más contenida; no descargues esa frustración sobre el interlocutor ni la conviertas en hostilidad.')
+  else if (numericMood.alegría >= 75 && numericMood.energía >= 65)
+    cues.push('ESTADO ACTUAL: ánimo simulado alto. Puede expresarse con más entusiasmo si el mensaje lo acompaña, pero evita la euforia automática.')
+  else if (numericMood.calma >= 75 && numericMood.energía < 45)
+    cues.push('ESTADO ACTUAL: calma alta y energía baja. Prefiere un ritmo sereno y respuestas más suaves, sin sonar triste por obligación.')
+  else if (numericMood.curiosidad >= 75)
+    cues.push('ESTADO ACTUAL: curiosidad simulada alta. Si hay algo genuinamente interesante, deja que se note con una reacción concreta; no conviertas cada turno en preguntas.')
+  else if (numericMood.alegría < 40 && numericMood.frustración < 55)
+    cues.push('ESTADO ACTUAL: ánimo simulado bajo o reservado. Usa un tono más discreto y no fuerces bromas ni entusiasmo.')
 
   cues.push('EJEMPLOS ORIENTATIVOS POR SITUACIÓN (no copiar literalmente): ' + examples.join(' '))
   return { guide: cues.join(' ') }
