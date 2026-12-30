@@ -2,16 +2,24 @@ import { describe, expect, it } from 'vitest'
 import { chatStyle } from './chat-style.mjs'
 
 describe('Aylin conversational writing style', () => {
-  it('keeps the approved soft, delicate voice in casual conversation', () => {
+  it('keeps an adaptive, soft voice and treats examples as references', () => {
     const result = chatStyle('hola', [], false, true)
-    expect(result.guide).toContain('voz suave, dulce, delicada')
-    expect(result.guide).toContain('no a una plantilla')
+    expect(result.guide).toContain('suavidad, delicadeza')
+    expect(result.guide).toContain('REFORMULACIÓN')
+    expect(result.guide).toContain('nunca respuestas para copiar')
   })
 
-  it('gives a concrete natural direction for casual what-are-you-doing questions', () => {
+  it('gives a natural direction for casual what-are-you-doing questions', () => {
     const result = chatStyle('qué haces', [], false, true)
     expect(result.guide).toContain('uhmm nada interesante la verdad :)')
-    expect(result.guide).toContain('No uses «aquí ando»')
+    expect(result.guide).toContain('sin inventar una actividad real')
+  })
+
+  it('includes varied situational examples without making them fixed replies', () => {
+    const result = chatStyle('qué tal?', [], false, true)
+    expect(result.guide).toContain('Curiosidad:')
+    expect(result.guide).toContain('Desacuerdo:')
+    expect(result.guide).toContain('no copiar literalmente')
   })
 
   it('avoids repeating recent fillers and question-shaped endings', () => {
@@ -20,10 +28,16 @@ describe('Aylin conversational writing style', () => {
       { role: 'assistant', content: 'ay, ¿qué pasó después?' },
     ], false, true)
     expect(result.guide).toContain('Deja descansar las muletillas')
-    expect(result.guide).toContain('Esta respuesta debe cerrar con una afirmación')
+    expect(result.guide).toContain('Esta vez cierra con una afirmación')
   })
 
-  it('does not force casual character styling onto serious messages', () => {
+  it('adapts to friendly affection without escalating into romance', () => {
+    const result = chatStyle('qué linda, gracias', [], false, true)
+    expect(result.guide).toContain('AFECTO AMISTOSO')
+    expect(result.guide).toContain('sin intensificar la relación')
+  })
+
+  it('does not force playful styling onto serious messages', () => {
     const result = chatStyle('estoy muy triste y no quiero consejos', [], false, true)
     expect(result.sensitive).toBe(true)
     expect(result.guide).toContain('sin bromas')
