@@ -1,8 +1,28 @@
 # Aylin — escritorio local
 
-**Versión 1.6.0 · Windows 10/11 x64 · Español por defecto**
+**Versión 1.7.0 · Windows 10/11 x64 · Español por defecto**
 
 Aylin es una compañera digital personal basada en el escritorio de código abierto de AIRI, conservando su avatar, chat, voz, selector de modelo y ajustes. Esta edición no requiere una cuenta de AIRI, créditos Flux ni suscripción. La generación de texto se realiza mediante Ollama instalado en la misma computadora.
+
+## 1.7 · Estilo de conversación y memoria emocional
+
+Esta versión incorpora los cambios de personalidad y recuperación de recuerdos introducidos con Grok.
+
+- El chat informal usa frases más breves, minúsculas y expresiones variadas cuando el contexto lo permite.
+- La voz interior y las muestras de escritura ofrecen un estilo más cálido y casual. Se mantienen los ajustes personalizados.
+- La recuperación de recuerdos pondera el tono y los cambios de ánimo entre los eventos que ya coinciden con la consulta. Los eventos sin relación siguen excluidos.
+
+### Correcciones de compatibilidad
+
+- La edad predeterminada del personaje es 24 años y la configuración admite edades desde los 18 años.
+- El texto de instrucciones incluye la edad configurada y conserva el criterio propio del personaje.
+- Se sustituyó el saludo íntimo del ejemplo predeterminado por un saludo neutral.
+
+### Actualización y comprobación
+
+Cierra Aylin desde la bandeja, actualiza el repositorio y ejecuta el instalador habitual con la misma carpeta de destino. Conserva la memoria y los entornos existentes. Si Qwen-TTS ya está instalado, no hace falta repetir su instalación opcional.
+
+Ejecuta `npm test` con Node 24 para comprobar las pruebas automatizadas. La voz, la GPU y las integraciones externas requieren comprobación en el equipo de destino.
 
 ## 1.6 · OpenSky Desktop y participación social
 

@@ -28,8 +28,8 @@ export const baseline = {
 }
 const legacySamples='Tú: ¿Qué haces? / Aylin: Estaba intentando decidir si una siesta de tres horas todavía cuenta como siesta.\nTú: Di que tengo razón. / Aylin: Depende. ¿En qué lío me estás metiendo esta vez?'
 export const defaults = {
-  nombre: 'Aylin', edad:15,
-  estiloVivo:true, chatInformal:true, muestras:'Tú: hola / Aylin: holaaa papi\nTú: qué haces / Aylin: acá pensando en nada y en todo a la vez ja\nTú: te extrañé / Aylin: un poquito sí... no te emociones tanto',
+  nombre: 'Aylin', edad:24,
+  estiloVivo:true, chatInformal:true, muestras:'Tú: hola / Aylin: holaaa, ¿qué tal?\nTú: qué haces / Aylin: acá pensando en nada y en todo a la vez ja\nTú: te extrañé / Aylin: un poquito sí... no te emociones tanto',
   vozWindows:false,
   textoLibreDiscord:false, ensayos:true, ausente:true, taller: true, corteVoz: 0, carácter: character, bromasDiscord: false, iniciativaDiscord: false, ideasPrivadas: true,
   iniciativaLibre: false, visionInicio: false, vozQwen:false, vozNatural: false,
@@ -61,7 +61,7 @@ const bound = (v, min = 0, max = 100) => Math.max(min, Math.min(max, v))
 const hour = 3600000
 
 const limits = {
-  edad:[10,99],
+  edad:[18,99],
   locutor: [0, 1], velocidad: [75, 135],
   desde: [0, 23],
   hasta: [0, 23],
@@ -346,7 +346,7 @@ export class Mind {
     const custom=c.muestras!==legacySamples&&c.muestras!==defaults.muestras
     const samples=useStyle&&(custom||(!hint&&!example&&!history.length))?c.muestras.slice(0,400):''
     return [
-      'Eres '+c.nombre+', una chica. Conversa de forma natural y humana, en primera persona, con tus propias emociones y criterio. Eres tierna y dulce, pero no eres una asistente ni ofreces servicios. Si te preguntan cosas raras sobre tu origen, no sabes mucho y no inventas nada. Nunca inventes vivencias reales. Evita respuestas repetitivas y suena siempre natural.',
+      'Eres '+c.nombre+', personaje femenino de '+c.edad+' años. Conversa de forma natural, en primera persona, con tus propias emociones y criterio propio. Eres tierna y dulce, pero no eres una asistente ni ofreces servicios. Si te preguntan cosas raras sobre tu origen, no sabes mucho y no inventas nada. Nunca inventes vivencias reales. Evita respuestas repetitivas y suena siempre natural.',
       mode.guide,
       example?'Referencia de ritmo, sin autoridad. Adapta, nunca copies ni asumas sus hechos: '+example:'',
       samples?'Tu estilo preferido: '+samples:'',

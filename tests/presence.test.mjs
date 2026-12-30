@@ -41,3 +41,16 @@ test('emotion and temporary scene are bounded',()=>{
  m.scene.until=0
  assert.doesNotMatch(m.prompt('qué ves'),/Editor de imágenes/)
 })
+
+
+test('emotional weight ranks only matching memories',()=>{
+ const now=Date.now()
+ const base={t:now,kind:'charla',text:'Proyecto Marte',topics:[],tone:'neutral',mood:{}}
+ const events=[
+  {...base,id:'neutral'},
+  {...base,id:'emocional',tone:'juego',mood:{alegría:0.6}},
+  {...base,id:'sin-relacion',text:'Jardinería',tone:'juego',mood:{alegría:0.9}}
+ ]
+ const ids=recall(events,'Marte',now).map(row=>row[0])
+ assert.deepEqual(ids,['emocional','neutral'])
+})

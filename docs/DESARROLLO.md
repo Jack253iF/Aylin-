@@ -1,4 +1,4 @@
-# Desarrollo de Aylin — 0.8.1
+# Desarrollo de Aylin — 1.7.0
 
 ## Diseño
 
