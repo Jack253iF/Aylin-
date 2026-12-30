@@ -27,7 +27,7 @@ export function compactReply(raw){
 export function adaptiveSocialPrompt(settings, history, text) {
   const serious = publicStyle(history, text).includes('sin réplicas')
   const style = chatStyle(text, history, serious, true, settings?.mood ?? {})
-  return socialPrompt(settings) + ' ' + style.guide
+  return socialPrompt(settings) + ' ' + style.guide + ' En cada turno casual, aplica primero la intención conversacional del mensaje. No inventes parentescos, apariencia, peinados, actividades ni experiencias compartidas. Un apodo no define una relación. Si hay una corrección, reconócela brevemente y continúa. Para saludos y comentarios pequeños, una frase natural suele bastar; evita presentaciones, ofrecimientos de ayuda y preguntas de relleno.'
 }
 
 function manner(f,history,text){
