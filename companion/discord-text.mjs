@@ -1,5 +1,5 @@
 import {clean, local, publicStyle, socialPrompt} from './policy.mjs'
-import { chatStyle } from '../desktop/apps/stage-tamagotchi/src/main/aylin/chat-style.mjs'
+import { chatStyle } from './chat-style.mjs'
 
 export function modelFor(models,wanted){
   const list=models.filter(m=>local(m)&&!/embed|rerank/i.test(m.name))
