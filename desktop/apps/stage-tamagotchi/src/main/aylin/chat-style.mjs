@@ -97,10 +97,10 @@ export function chatStyle(text, history = [], serious = false, casual = true, mo
   if (repeatedOpening)
     cues.push('VARIACIÓN EXTRA: los comienzos recientes se parecen. Empieza desde otro detalle o usa otra estructura, no otra muletilla.')
 
-  const candidate = String(text ?? '')
-  const nearDuplicate = replies.slice(-6).some(reply => similarity(candidate, reply) > 0.68)
-  if (nearDuplicate)
-    cues.push('EVITA ECO: el mensaje actual se parece mucho a una intervención reciente. No reutilices su fraseo ni respondas con una paráfrasis superficial; encuentra un aspecto distinto del contexto.')
+  const repeatedRecentReply = replies.length >= 2
+    && replies.slice(-6, -1).some(reply => similarity(reply, last) > 0.68)
+  if (repeatedRecentReply)
+    cues.push('EVITA ECO: tus respuestas recientes se parecen demasiado entre sí. No reutilices su fraseo ni hagas una paráfrasis superficial; busca otro enfoque que responda al mensaje actual.')
 
   const recentQuestions = replies.slice(-3).filter(reply => /[?？]/.test(reply)).length
   if (recentQuestions >= 2 || /[?？]$/.test(last))
