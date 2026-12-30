@@ -55,7 +55,7 @@ export function setupSocial(mind: Mind) {
     if (!child && ['state', 'off', 'leave', 'interrupt'].includes(q.op)) return state
     const proc = child ?? start()
     const c = mind.c
-    const settings = { textoLibre:c.textoLibreDiscord,bromas:c.bromasDiscord, libre:c.iniciativaDiscord, timidez:c.carácter.timidez, picardía:c.carácter.picardía, rebeldía:c.carácter.rebeldía, independencia:c.carácter.independencia, edad:c.edad, modelo: c.modelo==="auto"?(mind.lastModel||"auto"):c.modelo, rasgos: { humor: c.rasgos.humor }, franqueza: c.franqueza, ocurrencias: c.ocurrencias, velocidad: c.velocidad, locutor: c.locutor, qwen:q.qwen===true, natural: q.natural ?? c.vozNatural }
+    const settings = { textoLibre:c.textoLibreDiscord,bromas:c.bromasDiscord, libre:c.iniciativaDiscord, timidez:c.carácter.timidez, picardía:c.carácter.picardía, rebeldía:c.carácter.rebeldía, independencia:c.carácter.independencia, edad:c.edad, modelo: c.modelo==="auto"?(mind.lastModel||"auto"):c.modelo, rasgos: { humor: c.rasgos.humor }, franqueza: c.franqueza, ocurrencias: c.ocurrencias, velocidad: c.velocidad, locutor: c.locutor, mood: mind.state().mood, qwen:q.qwen===true, natural: q.natural ?? c.vozNatural }
     const key = ++id
     const speaking = q.op === 'read' || q.op === 'test'
     const payload = { id: key, settings, audio:q.audio, op: speaking ? 'say' : q.op, token: q.op === 'login' ? q.token : undefined, channel: q.channel, mode: q.mode, text: q.op === 'test' ? '¡Hola! Soy Aylin. A ver, ¿qué te parece cómo sueno ahora?' : q.text?.slice(0, 1200) }
@@ -72,6 +72,7 @@ export function setupSocial(mind: Mind) {
       proc.stdin.write(JSON.stringify(payload) + '\n')
     })
   }
+  const moodSync = setInterval(() => { if (child) void send({ op: 'sync' }).catch(() => {}) }, 15000)
   let voiceStatus='Sin pruebas de voz en esta sesión.'
   let native: ReturnType<typeof spawn> | undefined
   const windows=(text:string)=>new Promise<void>((resolve,reject)=>{
@@ -107,7 +108,7 @@ export function setupSocial(mind: Mind) {
     native?.kill()
     if(child)void send({op:'interrupt'}).catch(()=>{})
   },msg=>{voiceStatus=msg})
-  app.once('before-quit',()=>{audio.cancel();child?.stdin.end()})
+  app.once('before-quit',()=>{clearInterval(moodSync);audio.cancel();child?.stdin.end()})
   defineInvokeHandler(createContext(ipcMain).context,social,async q=>{
     if(q.op==='interrupt'){audio.cancel();voiceStatus='Lectura detenida.'}
     else if(q.op==='test'){
