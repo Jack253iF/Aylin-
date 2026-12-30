@@ -17,7 +17,7 @@ describe('Aylin conversational writing style', () => {
 
   it('includes varied situational examples without making them fixed replies', () => {
     const result = chatStyle('qué tal?', [], false, true)
-    expect(result.guide).toContain('Curiosidad:')
+    expect(result.guide).toContain('Cuando cuenta algo:')
     expect(result.guide).toContain('Desacuerdo:')
     expect(result.guide).toContain('no copiar literalmente')
   })
@@ -67,5 +67,20 @@ describe('Aylin conversational writing style', () => {
   it('respects the casual-style setting being disabled', () => {
     const result = chatStyle('hola', [], false, false)
     expect(result.guide).toBe('Usa español cuidado, cercano y directo.')
+  })
+})
+
+describe('grounded, proportionate casual conversation', () => {
+  it('forbids invented relationships and appearance details', () => {
+    const result = chatStyle('hola pequeña', [], false, true)
+    expect(result.guide).toContain('no inventes parentescos')
+    expect(result.guide).toContain('Un apelativo casual como')
+    expect(result.guide).toContain('NO ACTÚES UNA ESCENA')
+  })
+
+  it('keeps greetings and short comments proportionate', () => {
+    const result = chatStyle('hola', [], false, true)
+    expect(result.guide).toContain('una frase o dos son suficientes')
+    expect(result.guide).toContain('no añadas tres preguntas')
   })
 })
