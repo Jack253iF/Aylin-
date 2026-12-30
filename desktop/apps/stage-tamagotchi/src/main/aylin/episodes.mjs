@@ -50,7 +50,7 @@ export function recall(events,text,now,withReplies=false,withNotes=true){
     const hits=[...query].filter(k=>keys.has(k))
     const day=/\bayer\b/i.test(text)&&new Date(e.t).toDateString()===yesterday.toDateString()
     const match=hits.reduce((a,k)=>a+1+Math.log((1+rows.length)/(1+df.get(k))),0)
-    return {e,score:match||day?match+Number(day)*4+importance(e)*.55+1/(1+age):0}
+    return {e,score:match||day?match+Number(day)*4+importance(e)*.55+1/(1+age)+(e.tone&&e.tone!=='neutral'?1.8:0)+(Object.values(e.mood||{}).some(v=>Math.abs(v)>0.25)?1.2:0):0}
   }).filter(x=>x.score>0).sort((a,b)=>b.score-a.score).slice(0,4)
     .map(({e})=>[e.id,new Date(e.t).toISOString(),e.kind,e.text.slice(0,300),e.reply?.slice(0,130)||''])
 }
