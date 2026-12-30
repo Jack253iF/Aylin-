@@ -39,21 +39,36 @@ function importance(e){
 }
 export function recall(events,text,now,withReplies=false,withNotes=true){
   const query=terms(text),df=new Map()
+  const normalized=norm(text).replace(/[^a-z0-9]+/g,' ').trim()
+  const phrase=normalized.length>=9?normalized:''
   const rows=events.filter(e=>e.kind!=='entorno').map(e=>{
-    const keys=terms([e.text,withReplies?e.reply:'',withNotes?e.note:'',...e.topics].join(' '))
+    const content=[e.text,withReplies?e.reply:'',withNotes?e.note:'',...e.topics].join(' ')
+    const keys=terms(content)
     for(const k of keys)df.set(k,(df.get(k)||0)+1)
-    return {e,keys}
+    return {e,keys,content:norm(content).replace(/[^a-z0-9]+/g,' ')}
   })
   const yesterday=new Date(now);yesterday.setDate(yesterday.getDate()-1)
-  return rows.map(({e,keys})=>{
+  return rows.map(({e,keys,content})=>{
     const age=Math.max(0,now-e.t)/86400000
     const hits=[...query].filter(k=>keys.has(k))
+    const lexical=hits.reduce((a,k)=>a+Math.log(1+(1+rows.length)/(1+df.get(k))),0)
+    const phraseHit=!!phrase&&content.includes(phrase)
+    const topicHits=(e.topics||[]).filter(topic=>{
+      const value=norm(topic).replace(/[^a-z0-9]+/g,' ')
+      return value.length>=4&&(normalized.includes(value)||value.includes(normalized))
+    }).length
     const day=/\bayer\b/i.test(text)&&new Date(e.t).toDateString()===yesterday.toDateString()
-    const match=hits.reduce((a,k)=>a+1+Math.log((1+rows.length)/(1+df.get(k))),0)
-    return {e,score:match||day?match+Number(day)*4+importance(e)*.55+1/(1+age)+(e.tone&&e.tone!=='neutral'?1.8:0)+(Object.values(e.mood||{}).some(v=>Math.abs(v)>0.25)?1.2:0):0}
-  }).filter(x=>x.score>0).sort((a,b)=>b.score-a.score).slice(0,4)
-    .map(({e})=>[e.id,new Date(e.t).toISOString(),e.kind,e.text.slice(0,300),e.reply?.slice(0,130)||''])
+    const matched=lexical>0||phraseHit||topicHits>0||day
+    const score=matched
+      ? lexical+Number(phraseHit)*5+Math.min(2,topicHits)*2+Number(day)*4+
+        importance(e)*.55+1/(1+age)+(e.tone&&e.tone!=='neutral'?1.2:0)+
+        (Object.values(e.mood||{}).some(v=>Math.abs(v)>0.25)?0.6:0)
+      : 0
+    return {e,score}
+  }).filter(x=>x.score>0).sort((a,b)=>b.score-a.score)
+    .slice(0,4).map(({e})=>[e.id,new Date(e.t).toISOString(),e.kind,e.text.slice(0,300),e.reply?.slice(0,130)||''])
 }
+
 export function eligible(c,events,now,last,idle,away=false){
   if(!c.autonomía||!c.iniciativaLibre||!c.memoria||(idle>300&&!(away&&c.ausente&&c.ideasPrivadas&&c.taller&&c.diario))||idle<15||now-last<c.intervalo*60000)return false
   const h=new Date(now).getHours()
