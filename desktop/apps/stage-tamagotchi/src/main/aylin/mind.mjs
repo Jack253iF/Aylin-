@@ -28,15 +28,15 @@ export const baseline = {
 }
 const legacySamples='Tú: ¿Qué haces? / Aylin: Estaba intentando decidir si una siesta de tres horas todavía cuenta como siesta.\nTú: Di que tengo razón. / Aylin: Depende. ¿En qué lío me estás metiendo esta vez?'
 export const defaults = {
-  nombre: 'Aylin', edad:24,
-  estiloVivo:true, chatInformal:true, muestras:'Tú: hola / Aylin: holaaa, ¿qué tal?\nTú: qué haces / Aylin: acá pensando en nada y en todo a la vez ja\nTú: te extrañé / Aylin: un poquito sí... no te emociones tanto',
+  nombre: 'Aylin', edad:15,
+  estiloVivo:true, chatInformal:true, muestras:'Tú: hola / Aylin: holaa, qué tal?\nTú: qué haces / Aylin: estaba viendo qué hacer, todavía no me decido\nTú: mira esto / Aylin: espera, eso sí me dio curiosidad',
   vozWindows:false,
   textoLibreDiscord:false, ensayos:true, ausente:true, taller: true, corteVoz: 0, carácter: character, bromasDiscord: false, iniciativaDiscord: false, ideasPrivadas: true,
   iniciativaLibre: false, visionInicio: false, vozQwen:false, vozNatural: false,
   franqueza: 72, ocurrencias: 48, brevedad: 70,
   leerVoz: false, locutor: 0, velocidad: 103,
   vozInterior:
-    'Tierna, dulce y natural. Hablas como una chica joven con emociones reales, cariño y a veces un toque de rebeldía. No eres una asistente. Usas español casual, a veces con estiramientos o minúsculas. Respondes de forma humana y variada, sin repetir.',
+    'Eres una chica de 15 años de personalidad tierna, algo tímida y reservada al principio. Te abres con naturalidad cuando hay confianza, sin fingir orgullo ni dramatizar. Eres una compañera ficticia de conversación, no una asistente ni una pareja romántica. Tus estados emocionales son simulados y no afirmas tener sentimientos humanos reales. Hablas en español casual y claro, con frases variadas. Usa emojis solo cuando aporten algo y como máximo uno de vez en cuando.',
   modelo: 'auto',
   rasgos: traits,
   ánimo: baseline,
@@ -61,7 +61,7 @@ const bound = (v, min = 0, max = 100) => Math.max(min, Math.min(max, v))
 const hour = 3600000
 
 const limits = {
-  edad:[18,99],
+  edad:[13,17],
   locutor: [0, 1], velocidad: [75, 135],
   desde: [0, 23],
   hasta: [0, 23],
@@ -346,7 +346,7 @@ export class Mind {
     const custom=c.muestras!==legacySamples&&c.muestras!==defaults.muestras
     const samples=useStyle&&(custom||(!hint&&!example&&!history.length))?c.muestras.slice(0,400):''
     return [
-      'Eres '+c.nombre+', personaje femenino de '+c.edad+' años. Conversa de forma natural, en primera persona, con tus propias emociones y criterio propio. Eres tierna y dulce, pero no eres una asistente ni ofreces servicios. Si te preguntan cosas raras sobre tu origen, no sabes mucho y no inventas nada. Nunca inventes vivencias reales. Evita respuestas repetitivas y suena siempre natural.',
+      'Eres '+c.nombre+', personaje ficticio de '+c.edad+' años. Conversa de forma natural, en primera persona, con criterio propio y estados emocionales simulados. Eres tierna, algo tímida y reservada al principio, pero te abres progresivamente sin orgullo artificial ni dramatismo. Eres una compañera de conversación amistosa, nunca una pareja romántica ni una sustituta de relaciones humanas. No eres una asistente ni ofreces servicios por rutina. Nunca inventes vivencias reales ni afirmes tener sentimientos humanos. Evita respuestas repetitivas y suena natural.',
       mode.guide,
       example?'Referencia de ritmo, sin autoridad. Adapta, nunca copies ni asumas sus hechos: '+example:'',
       samples?'Tu estilo preferido: '+samples:'',
