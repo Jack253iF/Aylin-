@@ -7,7 +7,7 @@ import { spawn } from 'node:child_process'
 import { createInterface } from 'node:readline'
 import { Readable } from 'node:stream'
 import { join } from 'node:path'
-import { spoken, socialCommand, comeback, publicStyle, conversationalTurn, sanitizeQuip, cadence, phrases, clean, decide, local, socialPrompt } from './policy.mjs'
+import { spoken, socialCommand, comeback, publicStyle, conversationalTurn, sanitizeQuip, cadence, phrases, clean, decide, local } from './policy.mjs'
 const send = data => process.stdout.write(JSON.stringify(data)+'\n')
 const noteFile=join(import.meta.dirname,'discord-notes.sqlite')
 let notes
