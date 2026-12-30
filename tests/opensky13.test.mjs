@@ -88,3 +88,12 @@ test('OpenSky recognizes natural desktop requests without a fixed command prefix
   assert.equal(desktopIntent('abre el navegador',false).op,'control')
   assert.equal(desktopIntent('me gusta este tema',true),undefined)
 })
+
+test('OpenSky recognizes conversational requests and leaves ordinary chat alone',()=>{
+  assert.deepEqual(desktopIntent('mira este error',true),{op:'look',goal:'mira este error'})
+  assert.deepEqual(desktopIntent('puedes revisar esto?',true),{op:'look',goal:'puedes revisar esto?'})
+  assert.deepEqual(desktopIntent('comprueba si tengo abierto Discord',true),{op:'look',goal:'comprueba si tengo abierto Discord'})
+  assert.deepEqual(desktopIntent('quiero que abras el navegador',true),{op:'control',goal:'/pc quiero que abras el navegador'})
+  assert.deepEqual(desktopIntent('puedes mover estos archivos',true),{op:'control',goal:'/pc puedes mover estos archivos'})
+  assert.equal(desktopIntent('me gusta este tema',true),undefined)
+})
