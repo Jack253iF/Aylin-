@@ -8,6 +8,7 @@ import {gate,interruption} from '../desktop/apps/stage-tamagotchi/src/renderer/m
 import {openSky,uniqueButton,validateRelease} from '../desktop/apps/stage-tamagotchi/src/main/aylin/opensky.ts'
 import bundled from '../desktop/apps/stage-tamagotchi/src/main/aylin/opensky.json' with { type:'json' }
 import {chatStyle} from '../desktop/apps/stage-tamagotchi/src/main/aylin/chat-style.mjs'
+import {desktopIntent} from '../desktop/apps/stage-tamagotchi/src/main/aylin/desktop-intent.mjs'
 
 test('only sustained speech interrupts, onset buffers survive reuse',()=>{
   const frame=new Float32Array(1024).fill(0.08)
@@ -77,4 +78,13 @@ rl.on('line',line=>{
   await assert.rejects(sky.run('Guardar',signal),/cancelada/)
   await writeFile(exe,'corrupt')
   await assert.rejects(sky.run('Guardar',signal),/Instala/)
+})
+
+test('OpenSky recognizes natural desktop requests without a fixed command prefix',()=>{
+  assert.deepEqual(desktopIntent('abre el navegador',true),{op:'control',goal:'/tabs 1 navegador'})
+  assert.deepEqual(desktopIntent('puedes mirar qué está pasando aquí?',true),{op:'look',goal:'puedes mirar qué está pasando aquí?'})
+  assert.deepEqual(desktopIntent('creo que deberíamos organizar estos archivos',true),{op:'control',goal:'/pc creo que deberíamos organizar estos archivos'})
+  assert.deepEqual(desktopIntent('abre Chrome y busca documentación de Node',true),{op:'control',goal:'/pc abre Chrome y busca documentación de Node'})
+  assert.equal(desktopIntent('abre el navegador',false).op,'control')
+  assert.equal(desktopIntent('me gusta este tema',true),undefined)
 })
