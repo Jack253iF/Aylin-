@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import { createServer } from 'node:http'
 import { once } from 'node:events'
 import { Mind, silent, defaults } from '../desktop/apps/stage-tamagotchi/src/main/aylin/mind.mjs'
-import { recall } from '../desktop/apps/stage-tamagotchi/src/main/aylin/episodes.mjs'
+import { recall, readTone } from '../desktop/apps/stage-tamagotchi/src/main/aylin/episodes.mjs'
 import { studio, isLocalModel, lightweight } from '../desktop/apps/stage-tamagotchi/src/main/aylin/proxy.mjs'
 import { mkdtempSync, rmSync } from 'node:fs'
 import { join } from 'node:path'
@@ -175,4 +175,17 @@ test('existing default character age migrates without resetting other preference
   assert.equal(m.c.brevedad,83)
   m.db.close()
   rmSync(dir,{recursive:true,force:true})
+})
+
+test('emotional interpretation recognizes frustration, curiosity and celebration',()=>{
+  assert.equal(readTone('Estoy frustrado por este error'),'frustracion')
+  assert.equal(readTone('Tengo curiosidad por el resultado'),'curiosidad')
+  assert.equal(readTone('Estoy feliz por el resultado'),'celebracion')
+  const m=new Mind()
+  m.add('Estoy frustrado por este error')
+  assert.ok(m.state().mood.frustración>10)
+  m.add('Tengo curiosidad por el resultado')
+  assert.ok(m.state().mood.curiosidad>70)
+  m.add('Estoy feliz por el resultado')
+  assert.ok(m.state().mood.alegría>60)
 })
