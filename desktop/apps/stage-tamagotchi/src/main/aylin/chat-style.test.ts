@@ -56,9 +56,10 @@ describe('Aylin conversational writing style', () => {
     expect(result.guide).toContain('ánimo simulado alto')
   })
 
-  it('detects when a new message closely echoes a recent reply', () => {
-    const result = chatStyle('hoy no ha pasado gran cosa, la verdad', [
-      { role: 'assistant', content: 'hoy no ha pasado gran cosa, la verdad' },
+  it('detects when recent assistant replies repeat the same phrasing', () => {
+    const result = chatStyle('qué tal?', [
+      { role: 'assistant', content: 'hoy no ha pasado gran cosa, la verdad, todo bastante tranquilo' },
+      { role: 'assistant', content: 'hoy no ha pasado gran cosa, la verdad, todo bastante tranquilo' },
     ], false, true)
     expect(result.guide).toContain('EVITA ECO')
   })
