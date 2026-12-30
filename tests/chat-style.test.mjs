@@ -32,3 +32,9 @@ test('informal register can be disabled without clearing preferences',()=>{
   m.settings({chatInformal:true})
   assert.match(m.prompt('oe'),/personalizado/)
 })
+
+test('casual style avoids forced slang and repeated emoji',()=>{
+  const prompt=create().prompt('qué haces')
+  assert.match(prompt,/no uses emojis/i)
+  assert.match(prompt,/sin imitarlo de forma exagerada/i)
+})
