@@ -49,6 +49,20 @@ describe('Aylin conversational writing style', () => {
     expect(result.guide).toContain('no fuerces el estilo casual')
   })
 
+  it('adapts the conversational tone to the current simulated mood', () => {
+    const result = chatStyle('hola', [], false, true, {
+      alegría: 82, curiosidad: 70, calma: 50, energía: 75, frustración: 5, confianza: 60,
+    })
+    expect(result.guide).toContain('ánimo simulado alto')
+  })
+
+  it('detects when a new message closely echoes a recent reply', () => {
+    const result = chatStyle('hoy no ha pasado gran cosa, la verdad', [
+      { role: 'assistant', content: 'hoy no ha pasado gran cosa, la verdad' },
+    ], false, true)
+    expect(result.guide).toContain('EVITA ECO')
+  })
+
   it('respects the casual-style setting being disabled', () => {
     const result = chatStyle('hola', [], false, false)
     expect(result.guide).toBe('Usa español cuidado, cercano y directo.')
