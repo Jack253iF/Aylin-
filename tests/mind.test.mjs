@@ -162,3 +162,17 @@ test('Aylin personality defaults stay gentle and memory favors contextual matche
   assert.equal(results[0][0],1)
   assert.equal(recall(events,'arquitectura medieval',now).length,0)
 })
+
+test('existing default character age migrates without resetting other preferences',()=>{
+  const dir=mkdtempSync(join(tmpdir(),'aylin-age-'))
+  const file=join(dir,'memory.sqlite')
+  let m=new Mind(file)
+  m.settings({edad:24,brevedad:83})
+  m.db.exec('DELETE FROM module_version WHERE version=12')
+  m.db.close()
+  m=new Mind(file)
+  assert.equal(m.c.edad,15)
+  assert.equal(m.c.brevedad,83)
+  m.db.close()
+  rmSync(dir,{recursive:true,force:true})
+})
