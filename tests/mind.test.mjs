@@ -2,7 +2,8 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { createServer } from 'node:http'
 import { once } from 'node:events'
-import { Mind, silent } from '../desktop/apps/stage-tamagotchi/src/main/aylin/mind.mjs'
+import { Mind, silent, defaults } from '../desktop/apps/stage-tamagotchi/src/main/aylin/mind.mjs'
+import { recall } from '../desktop/apps/stage-tamagotchi/src/main/aylin/episodes.mjs'
 import { studio, isLocalModel, lightweight } from '../desktop/apps/stage-tamagotchi/src/main/aylin/proxy.mjs'
 import { mkdtempSync, rmSync } from 'node:fs'
 import { join } from 'node:path'
@@ -145,4 +146,19 @@ test('local-only catalogue and lightweight sentiment', () => {
   assert.equal(isLocalModel({ name: 'remote', size: 100, remote_model: 'model' }), false)
   assert.equal(isLocalModel({ name: 'missing', size: 0 }), false)
   assert.ok(lightweight('gracias por hablar de astronomía').ánimo.alegría > 0)
+})
+
+test('Aylin personality defaults stay gentle and memory favors contextual matches',()=>{
+  assert.equal(defaults.edad,15)
+  assert.ok(defaults.carácter.orgullo<30)
+  assert.ok(defaults.carácter.timidez>30)
+  const now=Date.now()
+  const events=[
+    {id:1,t:now-1000,kind:'charla',text:'Me interesa la fotografía nocturna en la ciudad',topics:['fotografía','noche'],tone:'neutral',mood:{}},
+    {id:2,t:now-2000,kind:'charla',text:'La fotografía es interesante',topics:['fotografía'],tone:'neutral',mood:{}},
+    {id:3,t:now-3000,kind:'charla',text:'La biología marina estudia el océano',topics:['biología'],tone:'neutral',mood:{}},
+  ]
+  const results=recall(events,'fotografía nocturna',now)
+  assert.equal(results[0][0],1)
+  assert.equal(recall(events,'arquitectura medieval',now).length,0)
 })
