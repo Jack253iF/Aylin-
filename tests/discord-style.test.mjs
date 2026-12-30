@@ -1,5 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
+import { readFileSync } from 'node:fs'
 import { adaptiveSocialPrompt } from '../companion/discord-text.mjs'
 
 const settings = {
@@ -44,4 +45,10 @@ test('Discord prompt changes with the simulated mood', () => {
     mood: { alegría: 30, curiosidad: 40, calma: 82, energía: 30, frustración: 10, confianza: 40 },
   }, [], 'hola')
   assert.match(calm, /calma alta y energía baja/)
+})
+
+test('standalone Discord style module stays synchronized with desktop chat style', () => {
+  const desktop = readFileSync(new URL('../desktop/apps/stage-tamagotchi/src/main/aylin/chat-style.mjs', import.meta.url), 'utf8')
+  const companion = readFileSync(new URL('../companion/chat-style.mjs', import.meta.url), 'utf8')
+  assert.equal(companion, '// Runtime copy for the standalone companion/Discord process.\n// Keep behavior synchronized with desktop/apps/stage-tamagotchi/src/main/aylin/chat-style.mjs.\n' + desktop)
 })
